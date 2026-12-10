@@ -157,12 +157,16 @@ def main() -> int:
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--limit", type=int, default=None, help="stop after this many new runs")
     ap.add_argument("--max-turns", type=int, default=50)
+    ap.add_argument("--samples", default=None, help="only these logical samples, e.g. 0,1 (default: all planned)")
     ap.add_argument("--jobs", type=int, default=2, help="runs at a time (each is mostly API wait)")
     ap.add_argument("--run-mb", type=float, default=450, help="expected peak memory of one run")
     ap.add_argument("--reserve-mb", type=float, default=700, help="memory that must stay free")
     ap.add_argument("--start-gap-s", type=float, default=20, help="pause between starts so memory use shows up")
     a = ap.parse_args()
     jobs = QUEUES[a.queue]()
+    if a.samples is not None:
+        keep = {int(x) for x in a.samples.split(",")}
+        jobs = [j for j in jobs if j[3] in keep]
     runnable, skipped = [], []
     for j in jobs:
         task, _, seed, _, level = j

@@ -26,19 +26,27 @@ wait_idle() {
       >/dev/null; do sleep 30; done
 }
 
+SKIP="$LOGS/build_skip.txt"   # builds that failed or hit the time limit: not retried by later passes (delete a line to retry)
+BUILD_TIMEOUT=${BUILD_TIMEOUT:-7200}
+
 build() {  # build <task> [level]; SEED=1 build ... for another seed
-  local task=$1 level=${2:-} seed=${SEED:-0} dir
+  local task=$1 level=${2:-} seed=${SEED:-0} dir key
   dir="$WB/artifacts/$task/seed${seed}${level:+_L$level}"
+  key="$task s$seed ${level:-default}"
   if [[ -e "$dir/.built" ]]; then say "build $task ${level:+L$level} already built"; return 0; fi
+  if [[ -f "$SKIP" ]] && grep -qxF "$key" "$SKIP"; then say "build $task ${level:+L$level} skipped (in build_skip.txt)"; return 0; fi
   [[ -d "$dir" ]] && { say "removing partial build $dir"; rm -rf "$dir"; }
   say "build $task ${level:+L$level} start ($(mem), $(df -h / | awk 'NR==2{print $4}') disk free)"
   local t0=$SECONDS
-  (cd "$WB" && OPENBLAS_NUM_THREADS=2 "$PY" "$ROOT/experiments/build_lowmem.py" --task "$task" --seed "$seed" --procs 1 \
+  (cd "$WB" && OPENBLAS_NUM_THREADS=2 timeout --signal=TERM --kill-after=60 "$BUILD_TIMEOUT" "$PY" "$ROOT/experiments/build_lowmem.py" --task "$task" --seed "$seed" --procs 1 \
       --threads 2 ${level:+--level $level}) > "$LOGS/build_${task}_s${seed}${level:+_L$level}.log" 2>&1
   local rc=$?
   printf '%s\t%s\ts%s\t%s\t%s\trc=%s\n' "$(stamp)" "$task" "$seed" "${level:-default}" "$((SECONDS - t0))s" "$rc" >> "$LOGS/builds.tsv"
   if [[ -e "$dir/.built" ]]; then say "build $task ${level:+L$level} ok ($((SECONDS - t0))s)"
-  else say "build $task ${level:+L$level} FAILED rc=$rc; see logs/build_${task}_s${seed}${level:+_L$level}.log"; rm -rf "$dir"; fi
+  else
+    say "build $task ${level:+L$level} FAILED rc=$rc$([[ $rc == 124 ]] && echo " (time limit ${BUILD_TIMEOUT}s)"); see logs/build_${task}_s${seed}${level:+_L$level}.log"
+    rm -rf "$dir"; echo "$key" >> "$SKIP"
+  fi
 }
 
 queue() { say "queue $* start"; "$PY" experiments/run_queue.py "$@" >> "$LOGS/queue.out" 2>&1; say "queue $* end rc=$?"; }
@@ -63,20 +71,22 @@ queue precondition
 say "e0.2 start"; "$PY" experiments/e0_calibration.py recall --chars-per-token 1.636 --jobs 1 >> "$LOGS/e02_recall.log" 2>&1
 say "e0.2 end rc=$?"
 
-# 3. E1 Phase A on everything built so far (sample-major, resumable).
-queue phase-a
+# 3. E1 Phase A, samples 0 and 1 (sample-major, resumable).
+queue phase-a --samples 0,1
 
-# 4. Mechanism controls: C9/C7 raw-only reads (E0.3 is BEH-001 original), then C6 dilution.
+# 4. The never-cut controls before Phase A's third sample: C9/C7 raw-only reads (E0.3 is BEH-001 original),
+#    C6 dilution, then the E2 size ladder.
 e4 TR01-BEH-001 original,unaligned
 build TR01-BEH-001 1
 e4 TR01-BEH-001 original 1
 e4 TR01-BEH-003 original,unaligned
 e4 TR01-BKD-001 original,unaligned
 queue c6
-
-# 5. Size ladder.
 build TR05-DEAD-002 4
 queue e2
+
+# 5. Phase A, third core sample.
+queue phase-a --samples 2
 
 # 6. Remaining builds, then Phase A again to pick them up.
 for t in TR04-GAME-001 TR04-GAME-003 TR04-GO-001 TR01-BKD-002 TR01-DWF-001 TR01-DWF-002 TR01-BEH-002; do build "$t"; done
