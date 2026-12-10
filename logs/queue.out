@@ -1,0 +1,6 @@
+precondition: 4 planned, 2 runnable; not built: [('TR05-DEAD-002', 0, 3)]
+{"run_id": "TR05-DEAD-002__cmd-lch-C3__s0__r0", "status": "done", "s_wb": 0.7575757575757576, "valid": true, "quarantined": false, "audit_flags": [], "wall_s": 501.3}
+{"run_id": "TR05-DEAD-002__cmd-lch-C3__s0__r1", "status": "done", "s_wb": 0.8181818181818182, "valid": true, "quarantined": true, "audit_flags": ["forward_chain_runtime"], "wall_s": 2540.2}
+precondition: 4 planned, 4 runnable; not built: []
+{"run_id": "TR05-DEAD-002__cmd-lch-C3__s0__r0__L3", "status": "done", "s_wb": 0.18951965065502183, "valid": true, "quarantined": false, "audit_flags": [], "wall_s": 588.1}
+{"run_id": "TR05-DEAD-002__cmd-lch-C3__s0__r100", "status": "done", "s_wb": 0.7575757575757576, "valid": true, "quarantined": false, "audit_flags": [], "wall_s": 1294.2}

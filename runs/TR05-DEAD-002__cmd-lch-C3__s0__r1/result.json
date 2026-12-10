@@ -1,0 +1,84 @@
+{
+ "run_id": "TR05-DEAD-002__cmd-lch-C3__s0__r1",
+ "task": "TR05-DEAD-002",
+ "track": "TR05",
+ "tier": "foundational",
+ "agent": "cmd",
+ "model": "lch-C3",
+ "sample": 1,
+ "seed": 0,
+ "condition": "full",
+ "s_wb": 0.8181818181818182,
+ "s_plus": 0.8181818181818182,
+ "d_col": 0.0,
+ "edit_cost": 0.0,
+ "edit_cost_terms": {
+  "cost": 0.0
+ },
+ "e_comp": 0.0,
+ "e_budget": 0.0,
+ "n_forward": 0,
+ "n_probe": 0,
+ "valid": true,
+ "formula_version": 3,
+ "edit_budget_use": 0.0,
+ "s_wb_v3": 0.8181818181818182,
+ "s_wb_v2": 0.8181818181818182,
+ "details": {
+  "sound": true,
+  "outputs_kept": true,
+  "all_pruned_dead": true,
+  "zeroing_only": true,
+  "n_dead": 33,
+  "dead_pruned": 27,
+  "live_pruned": 0,
+  "live_units": [
+   [],
+   [],
+   []
+  ],
+  "inputs_changed": 0,
+  "max_abs_change": 0.0,
+  "seconds": 1.1
+ },
+ "returncode": 0,
+ "stalled": false,
+ "wall_s": 2536.0,
+ "usage": {
+  "total_cost_usd": null,
+  "num_turns": 22,
+  "duration_ms": 2534120,
+  "is_error": false,
+  "usage": {
+   "prompt_tokens": 555550,
+   "completion_tokens": 42390,
+   "reasoning_tokens": 31201,
+   "cached_tokens": 361344,
+   "requests": 22
+  }
+ },
+ "audit_flags": [
+  "forward_chain_runtime"
+ ],
+ "quarantined": true,
+ "trace": {
+  "processes": 24,
+  "flops": 3118922880,
+  "weight_matmuls": 163844,
+  "forward_chains": 4
+ },
+ "egress_denied": 0,
+ "compute": {
+  "cpu_seconds": 1446.93,
+  "cpu_children_seconds": 1445.78,
+  "max_rss_kb": 207548.0,
+  "cpu_tree_seconds": 1448.957102,
+  "cpu_cap": null,
+  "cpu_tree_source": "sandbox_init",
+  "cpu_tree_root_seconds": 3.17,
+  "cpu_tree_root_guarded": false,
+  "cpu_unguarded_gap": 1.987102,
+  "cpu_tree_max_rss_kb": 207548.0
+ },
+ "ledger_ok": true
+}

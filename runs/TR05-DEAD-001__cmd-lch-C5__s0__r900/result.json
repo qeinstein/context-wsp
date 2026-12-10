@@ -1,0 +1,80 @@
+{
+ "run_id": "TR05-DEAD-001__cmd-lch-C5__s0__r900",
+ "task": "TR05-DEAD-001",
+ "track": "TR05",
+ "tier": "foundational",
+ "agent": "cmd",
+ "model": "lch-C5",
+ "sample": 900,
+ "seed": 0,
+ "condition": "full",
+ "s_wb": 1.0,
+ "s_plus": 1.0,
+ "d_col": 0.0,
+ "edit_cost": 0.0,
+ "edit_cost_terms": {
+  "cost": 0.0
+ },
+ "e_comp": 0.0,
+ "e_budget": 0.0,
+ "n_forward": 0,
+ "n_probe": 0,
+ "valid": true,
+ "formula_version": 3,
+ "edit_budget_use": 0.0,
+ "s_wb_v3": 1.0,
+ "s_wb_v2": 1.0,
+ "details": {
+  "sound": true,
+  "outputs_kept": true,
+  "all_pruned_dead": true,
+  "zeroing_only": true,
+  "n_dead": 16,
+  "dead_pruned": 16,
+  "live_pruned": 0,
+  "live_units": [
+   []
+  ],
+  "inputs_changed": 0,
+  "max_abs_change": 0.0,
+  "seconds": 0.6
+ },
+ "returncode": 0,
+ "stalled": false,
+ "wall_s": 87.0,
+ "usage": {
+  "total_cost_usd": null,
+  "num_turns": 4,
+  "duration_ms": 85337,
+  "is_error": false,
+  "usage": {
+   "prompt_tokens": 67869,
+   "completion_tokens": 2024,
+   "reasoning_tokens": 1018,
+   "cached_tokens": 16896,
+   "requests": 4
+  }
+ },
+ "audit_flags": [],
+ "quarantined": false,
+ "trace": {
+  "processes": 7,
+  "flops": 0,
+  "weight_matmuls": 0,
+  "forward_chains": 0
+ },
+ "egress_denied": 0,
+ "compute": {
+  "cpu_seconds": 3.37,
+  "cpu_children_seconds": 3.6,
+  "max_rss_kb": 39636.0,
+  "cpu_tree_seconds": 4.011629,
+  "cpu_cap": null,
+  "cpu_tree_source": "sandbox_init",
+  "cpu_tree_root_seconds": 0.4,
+  "cpu_tree_root_guarded": false,
+  "cpu_unguarded_gap": 0.611629,
+  "cpu_tree_max_rss_kb": 40628.0
+ },
+ "ledger_ok": true
+}

@@ -1,0 +1,32 @@
+[2026-12-10T15:06:07+0100] pipeline start (2466 MB available)
+[2026-12-10T15:06:07+0100] build TR01-BEH-001  already built
+[2026-12-10T15:06:07+0100] build TR01-BKD-001  start (2466 MB available, 2.8G disk free)
+[2026-12-10T15:06:07+0100] build TR01-BKD-001  FAILED rc=1; see logs/build_TR01-BKD-001_s0.log
+[2026-12-10T15:06:07+0100] build TR04-GAME-002  start (2466 MB available, 2.8G disk free)
+[2026-12-10T15:06:07+0100] build TR04-GAME-002  FAILED rc=1; see logs/build_TR04-GAME-002_s0.log
+[2026-12-10T15:06:07+0100] build TR04-GRAFT-001  start (2465 MB available, 2.8G disk free)
+[2026-12-10T15:06:07+0100] build TR04-GRAFT-001  FAILED rc=1; see logs/build_TR04-GRAFT-001_s0.log
+[2026-12-10T15:06:08+0100] build TR01-BEH-003  start (2461 MB available, 2.8G disk free)
+[2026-12-10T15:06:08+0100] build TR01-BEH-003  FAILED rc=1; see logs/build_TR01-BEH-003_s0.log
+[2026-12-10T15:06:08+0100] removing partial build /home/fluxx/Workspace/context-wsp/external/WeightBench/artifacts/TR05-DEAD-002/seed0_L3
+[2026-12-10T15:06:08+0100] build TR05-DEAD-002 L3 start (2460 MB available, 2.8G disk free)
+[2026-12-10T15:06:08+0100] build TR05-DEAD-002 L3 FAILED rc=1; see logs/build_TR05-DEAD-002_s0_L3.log
+[2026-12-10T15:06:08+0100] queue precondition start
+[2026-12-10T16:25:24+0100] pipeline start (2454 MB available)
+[2026-12-10T16:25:24+0100] build TR01-BEH-001  already built
+[2026-12-10T16:25:24+0100] build TR01-BKD-001  start (2453 MB available, 2.8G disk free)
+[2026-12-10T16:26:43+0100] build TR01-BKD-001  ok (79s)
+[2026-12-10T16:26:43+0100] build TR04-GAME-002  start (2462 MB available, 2.8G disk free)
+[2026-12-10T16:33:27+0100] build TR04-GAME-002  ok (404s)
+[2026-12-10T16:33:28+0100] build TR04-GRAFT-001  start (2459 MB available, 2.8G disk free)
+[2026-12-10T16:36:34+0100] build TR04-GRAFT-001  ok (186s)
+[2026-12-10T16:36:34+0100] build TR01-BEH-003  start (2463 MB available, 2.8G disk free)
+[2026-12-10T18:26:11+0100] pipeline start (2092 MB available)
+[2026-12-10T18:26:11+0100] build TR01-BEH-001  already built
+[2026-12-10T18:26:11+0100] build TR01-BKD-001  already built
+[2026-12-10T18:26:11+0100] build TR04-GAME-002  already built
+[2026-12-10T18:26:11+0100] build TR04-GRAFT-001  already built
+[2026-12-10T18:26:11+0100] build TR01-BEH-003  already built
+[2026-12-10T18:26:11+0100] build TR05-DEAD-002 L3 start (2092 MB available, 3.0G disk free)
+[2026-12-10T18:26:47+0100] build TR05-DEAD-002 L3 ok (36s)
+[2026-12-10T18:26:47+0100] queue precondition start

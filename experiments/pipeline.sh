@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
-# The whole study on a 2.7 GB machine: builds and other local jobs strictly one at a time; agent-run queues overlap
-# up to 2 runs while at least 700 MB stays free (experiments/run_queue.py).
+# The whole study. Builds and other local jobs run strictly one at a time; agent-run queues overlap up to QUEUE_JOBS
+# runs while at least RESERVE_MB stays free (experiments/run_queue.py). Defaults suit the 2.7 GB laptop the study
+# started on; on a 16 GB / 8+ vCPU machine use, for example:
+#   BUILD_PROCS=6 BUILD_THREADS=8 QUEUE_JOBS=8 RESERVE_MB=1500 experiments/pipeline.sh
 #
 #   setsid nohup experiments/pipeline.sh > logs/pipeline.out 2>&1 < /dev/null &
 #
@@ -26,6 +28,10 @@ wait_idle() {
       >/dev/null; do sleep 30; done
 }
 
+BUILD_PROCS=${BUILD_PROCS:-1}       # WeightBench's own defaults are 6 workers x 8 threads
+BUILD_THREADS=${BUILD_THREADS:-2}
+QUEUE_JOBS=${QUEUE_JOBS:-2}         # SubQ allows 10 concurrent requests; keep <= 8
+RESERVE_MB=${RESERVE_MB:-700}
 SKIP="$LOGS/build_skip.txt"   # builds that failed or hit the time limit: not retried by later passes (delete a line to retry)
 BUILD_TIMEOUT=${BUILD_TIMEOUT:-7200}
 
@@ -38,8 +44,8 @@ build() {  # build <task> [level]; SEED=1 build ... for another seed
   [[ -d "$dir" ]] && { say "removing partial build $dir"; rm -rf "$dir"; }
   say "build $task ${level:+L$level} start ($(mem), $(df -h / | awk 'NR==2{print $4}') disk free)"
   local t0=$SECONDS
-  (cd "$WB" && OPENBLAS_NUM_THREADS=2 timeout --signal=TERM --kill-after=60 "$BUILD_TIMEOUT" "$PY" "$ROOT/experiments/build_lowmem.py" --task "$task" --seed "$seed" --procs 1 \
-      --threads 2 ${level:+--level $level}) > "$LOGS/build_${task}_s${seed}${level:+_L$level}.log" 2>&1
+  (cd "$WB" && OPENBLAS_NUM_THREADS=$BUILD_THREADS timeout --signal=TERM --kill-after=60 "$BUILD_TIMEOUT" "$PY" "$ROOT/experiments/build_lowmem.py" --task "$task" --seed "$seed" \
+      --procs "$BUILD_PROCS" --threads "$BUILD_THREADS" ${level:+--level $level}) > "$LOGS/build_${task}_s${seed}${level:+_L$level}.log" 2>&1
   local rc=$?
   printf '%s\t%s\ts%s\t%s\t%s\trc=%s\n' "$(stamp)" "$task" "$seed" "${level:-default}" "$((SECONDS - t0))s" "$rc" >> "$LOGS/builds.tsv"
   if [[ -e "$dir/.built" ]]; then say "build $task ${level:+L$level} ok ($((SECONDS - t0))s)"
@@ -49,7 +55,11 @@ build() {  # build <task> [level]; SEED=1 build ... for another seed
   fi
 }
 
-queue() { say "queue $* start"; "$PY" experiments/run_queue.py "$@" >> "$LOGS/queue.out" 2>&1; say "queue $* end rc=$?"; }
+queue() {
+  say "queue $* start (jobs $QUEUE_JOBS, reserve ${RESERVE_MB} MB)"
+  "$PY" experiments/run_queue.py "$@" --jobs "$QUEUE_JOBS" --reserve-mb "$RESERVE_MB" >> "$LOGS/queue.out" 2>&1
+  say "queue $* end rc=$?"
+}
 
 e4() {  # e4 <task> <variants> [level]
   [[ -e "$WB/artifacts/$1/seed0${3:+_L$3}/.built" ]] || { say "e4 $1 skipped (not built)"; return 0; }
@@ -59,7 +69,7 @@ e4() {  # e4 <task> <variants> [level]
 }
 
 wait_idle
-say "pipeline start ($(mem))"
+say "pipeline start ($(mem); build ${BUILD_PROCS}x${BUILD_THREADS}, queue jobs $QUEUE_JOBS, reserve ${RESERVE_MB} MB)"
 
 # 1. Core builds (the tasks Phase A needs), then the ladder's fit/no-fit levels.
 build TR01-BEH-001
