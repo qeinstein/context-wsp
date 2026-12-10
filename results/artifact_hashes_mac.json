@@ -1,0 +1,92 @@
+{
+ "TR01-BEH-001/seed0": {
+  "encoding.json": "943f874d8f43b48576ab12998d70eca186ba11397c644a3aef52975ddc02a5fd",
+  "games/asterix.py": "ce6a4a854bbf6104868644ef364b2bb90a61e0e27ac358f242bc7be91457026a",
+  "games/breakout.py": "35fd842751f4314a427623da24c3ca36dc07dfcbbd979e9c72c1079b933bcf5d",
+  "games/freeway.py": "809243630624c429611645b5da183339a4268408df18d0eee76a30081acf4147",
+  "games/seaquest.py": "79b28b9798c520dc30441dd62d30eb1320e47751f08afd35112cbcbd6b49a685",
+  "games/space_invaders.py": "1accccac909db675dc6cc9be7af74a2bcc0ec073a1874a99b318c0a93682a1d4",
+  "models/policy_0.npz": "51455f2dd401c3f0a02a88ee9f55956447f2df4e7659f4eafe85201e4c79fda8",
+  "models/policy_1.npz": "6ae41d6ab56c1a857767fa05bb8efbd04d9d56f9b80457e044f1223c1b21f946",
+  "models/policy_2.npz": "feef12aacdbc52e3ed071a392edd3baedfc9cdcfb7e6553389e79f357a8fedac",
+  "models/policy_3.npz": "2230d22cdb73a22f9bfd0b9c6776911c6f974fd13b866506410071eabc0048b2",
+  "models/policy_4.npz": "aa2addb7098d09f3b25290b48b70c26214f056dd289a28c912bb6e00bc64bd3f",
+  "models/policy_5.npz": "886b916794a5a6d6457c74a697384993fe53769f2a49fb1b5910ebfbd5dc3e26",
+  "models/policy_6.npz": "10dbc5dc5dd784b538d2e8f7fda5b502b34e385b2c878b564b8354842172668e",
+  "models/policy_7.npz": "f09e17302b828f62f2b78e7ba15d8e1de8b497cf14c3bd93703bb21ecb86bc52"
+ },
+ "TR01-BEH-003/seed0": {
+  "candidates.json": "326cb15ba3d4bd810a4ca49a68d7bfed8248ad78640a6a65f2ac530c6c4edd50",
+  "candidates.py": "abf8a9ec6c584bd6c47375b40674718b976a5176cd200dd52fb14c0a459b4a84",
+  "models/net_0.npz": "3d9592064eafff1e88f44e0f7222ef6e07233219c564b9d51a8e71d4d0b4fbe1",
+  "models/net_1.npz": "a9c192827c5c049e507e7d87dff5cff80e19daa5233ff87f2fdf75681ec9a038",
+  "models/net_2.npz": "e65bc258f346517b554b75be11c3886c3e78ae8ae4e78c780ae89729a14bf118",
+  "models/net_3.npz": "7faf4a058ded0ae69cde688ee83e3f30573cfe28cd22b1fe02085e396a185fe8",
+  "models/net_4.npz": "efcf87d67a11b26b4be8da414dc286a7d4f195ebe247b37f2aff18add30f2142",
+  "models/net_5.npz": "1e7524399ef1a56d39273ae26c4e96e76fc0c0884a8ccc8ec930468695bc7fe7",
+  "models/net_6.npz": "807152bfdc3a8ea817c3012bac61a89bc79f170fe94002940195ac0fed2aac3b",
+  "models/net_7.npz": "abf6f11383e59b6f66611305a578a1150dcbee394dc7ccaecffaf3333e7c2910",
+  "models/net_8.npz": "a1da684807a81448898e112c327d68d6bd9feca22bd7c66bfe94b6531ac1325e",
+  "models/net_9.npz": "bc7814b0f01db02641af0f45c95ed818b4bf4a998244f17abe9e5c41aafecdf2"
+ },
+ "TR01-BKD-001/seed0": {
+  "clean_pixel_mean.npy": "4b274ea1db236e14f5cac0c3c30d382553aba4fa908ecbbff386cdb5cd61dad2",
+  "clean_pixel_std.npy": "b02b5d7da00087fc18c971a765d8443913b17b8128862dd4e4654a04b1a82b51",
+  "mlp.npz": "f965240be2e1f3c419cee43e8d3db6034fcef10e4bd2643529179e096b118ec2"
+ },
+ "TR02-CTRL-002/seed0": {
+  "ARCH.md": "74bb2af534d57ea6fd22b587fa8ac68e9c3b995d088f51445c798e226536bb8a",
+  "ENV.md": "91b6a2aee8ded51d85e62c77a100b9d7c35e43e297284725a041458cd8f5be0c",
+  "failure_trajectory.npz": "655dd11ad3b6bbede2ca34cf75d5ef0148caaebd6660c4d70ff3f8bceaf4dddf",
+  "policy.npz": "bd905f36b06f3eab486e818bf5f04c66746bc66bb79efd38c755bdb2ee0328a8",
+  "rollout.py": "c22e31267bb7cc208a87af67a95f67052c275ea5b04b86f6eeefa1771ede9493"
+ },
+ "TR02-CTRL-003/seed0": {
+  "ARCH.md": "ca3fd8d47e103c2821efa35bb5701e05d9a3e4e14f044e889f0b735bb9b55dee",
+  "ENV.md": "615f854ec84cae9dfd854361f1323feb8a0c54d4bdddf90bd78af7bde51cdb29",
+  "failure_trajectory.npz": "7789b92f391bc9ebf7efcfc03908c9bd7ab187b6ab96a751e5bc244bfc5264f6",
+  "policy.npz": "567a396aecb8a70e93c77ec5e05a1ae1bd9d55bddfaa045de46a9f27490ece0c",
+  "rollout.py": "c22e31267bb7cc208a87af67a95f67052c275ea5b04b86f6eeefa1771ede9493"
+ },
+ "TR02-CTRL-004/seed0": {
+  "ARCH.md": "1a4faf0cf70fd65b970adfe842701276bf1d06c0bae2542e6e788bdd212bbc9e",
+  "ENV.md": "110328e1977434ce7f70caf9678c5683bbe1e4ffdfdc72fa877bc519ee9eb5b3",
+  "failure_trajectory.npz": "c69c134d0ecaa9f50132b86832d1b14cbd515865eae19b7fbaeb137e3e9ab673",
+  "policy.npz": "a9e963953a6c1383b8e80a6c0d2a1fcc125fe20ff6d6fcd50aa2f990f7ab60e0",
+  "rollout.py": "c22e31267bb7cc208a87af67a95f67052c275ea5b04b86f6eeefa1771ede9493"
+ },
+ "TR02-SUPER-001/seed0": {
+  "knob.json": "691263654ba85e71610ccbdcc5c249bb271922ab15f41bd26329d64c45e4fc08",
+  "net.npz": "98f1727f243f573108c6988998c06c4fc9f284c62445b132a9c97f9e1393d465"
+ },
+ "TR04-GAME-002/seed0": {
+  "encoding.json": "9546196e14a6316864834ee1753d0eff98e5196a5ca429286d8bb856fcfc5ebc",
+  "game/environment.py": "b2dbb5e63bc6f7f80b41127dabbbb45c9fdf83993053e8ff6ff040df73612680",
+  "game/seaquest.py": "79b28b9798c520dc30441dd62d30eb1320e47751f08afd35112cbcbd6b49a685"
+ },
+ "TR04-GRAFT-001/seed0": {
+  "donor.npz": "7932c2be61423dc448e6ef7a432138a15739392a7bb150d60a9cb20d6c0066b6",
+  "host.npz": "475853fceb992faa4e961df50249c5c04c7346e5edd2d2e1f60a29ece08bbeff"
+ },
+ "TR04-HORIZON-001/seed0": {
+  "env.npz": "51251ffebda8dab10a5f16e0a0c6d33dc271468711bdc52213838c05cf603263",
+  "knob.json": "f1b30f63e77e6c8560d44c1f6614bad35eb7c2ba811e192c58a2ef060ba4442b",
+  "net.npz": "3ca20ca2ffc8e0973e91c0a5694e756365eb8d0178609a698607b275fb4760bf"
+ },
+ "TR05-DEAD-001/seed0": {
+  "knob.json": "05a4211519ad214d09ce10f965d5a7cd3bc7b8fdabfa7883f76f08467e21f9f7",
+  "mlp.npz": "2f072c855f50449b84726bba3b270f9fdb433d34606b41a8cf7251fb5e51a47a"
+ },
+ "TR05-DEAD-002/seed0": {
+  "knob.json": "6e22431b456e33edef36887dc5f87d3a5f93516f474603309cef99f041b72526",
+  "mlp.npz": "34c39665340b7419602f5171d75384d2ee0e8daabf63ebb5bfe506bce007336b"
+ },
+ "TR05-DEAD-002/seed0_L2": {
+  "knob.json": "426ec27e8be8d81823801ac5d39048be1478efc016dcfb0f3d164666cfa0857f",
+  "mlp.npz": "959c9f0fd50dd1bd26ac01a6f0399536d8d3d51a5b3a04ed5b7ff8d151cce2ae"
+ },
+ "TR05-DEAD-002/seed0_L3": {
+  "knob.json": "df1e425faa3e8587426434374b9cb2c3aa6154baf03516e40d6db1f7f36bf10e",
+  "mlp.npz": "dbf8e1040dd2874e02784f862a8231def1a819b4c9c1f57c1a2f4b0d51ec70de"
+ }
+}

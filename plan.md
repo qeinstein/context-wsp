@@ -3,7 +3,8 @@
 **Working title:** Long-Context WSP
 **Model under study:** SubQ Savant 1.4 (`subq-savant-1.4`, up to 4M tokens per request)
 **Benchmark:** WeightBench v0.1 (github.com/Aayush-Marasini/WeightBench, pinned at commit `8b6c717`)
-**Status:** plan, revision 4, 10 Dec 2026 (not yet frozen; see the checklist in section 14 and the log in section 16)
+**Status:** plan, revision 5, 10 Dec 2026, **frozen as pre-registration `prereg-v1`** before E1 Phase A (later changes
+to sections 3 or 7 are logged in section 16)
 **Output:** an empirical study, written up as a research blog post and an X thread for the Subquadratic
 `#BuiltWithSavant` contest. Hard deadline: **Tue 15 Dec, 11:59 p.m. PT** (= Wed 16 Dec, 08:59 WAT). See section 17.
 
@@ -87,18 +88,26 @@ The candidate set is the 23 CPU tasks below (no GPU, no Hugging Face licence).
 Excluded: LOOP, SYC, PAIR, SPARSE and OUTLIER. They need a GPU, gated models, or 0.27B–7B subject models that no
 context can hold raw. They don't test our question.
 
-**Machine constraint (revision 4).** The study runs on a 4-CPU laptop with 2.7 GB of RAM and no swap. Parallel
+**Machine (revision 5).** From 10 Dec evening the study runs on a 10-core Apple-silicon Mac with 16 GB of RAM that is
+also in everyday use (about 5 GB free at the move). WeightBench's macOS sandbox backend (`sandbox-exec`, the
+benchmark's supported macOS backend; the selftest passes except the unused `claude` CLI check) replaces bubblewrap.
+Builds use WeightBench's default worker settings (6 × 8); agent runs overlap up to 8 at a time, gated on free memory.
+The study's first two counted runs (DEAD-002 C3 L1 r100 and L3 r0) were made on the laptop under bubblewrap; their
+subject networks are byte-identical to this machine's builds (section 16), so they stand.
+
+**Machine constraint (revision 4, superseded).** The study started on a 4-CPU laptop with 2.7 GB of RAM and no swap. Parallel
 builds triggered the OOM killer on 10 Dec, so every job (build, experiment, agent run) runs **one at a time**, and
 builds with training workers run with one worker (`experiments/build_lowmem.py`; same build code, worker count
 capped; artifacts may differ from a default build in low-order bits, and every condition uses the same artifacts).
 This sets the scope:
 
 - **Excluded up front:** TR01-ESC-001..003 (7.2M-weight Transformers: about 39M tokens as text, so they never fit,
-  and their corpus download plus three Transformer trainings is the heaviest build) and TR02-CTRL-001 (Kinetix/JAX
-  stack, the largest memory footprint of the control tasks).
-- **Included if the build completes** on this machine by the end of Fri 11 Dec, built in this order: BEH-001,
-  BKD-001, GAME-002, GRAFT-001, BEH-003, GAME-001, GAME-003, GO-001, BKD-002, DWF-001, DWF-002, BEH-002. Already
-  built: CTRL-002/003/004, SUPER-001, HORIZON-001, DEAD-001/002.
+  and their corpus download plus three Transformer trainings is the heaviest build). TR02-CTRL-001 (Kinetix/JAX
+  stack) was excluded in revision 4 for memory only; revision 5 restores it under the rule below (built last, after
+  BEH-002; a FIX task, so it also gets C8).
+- **Included if the build completes** by the end of Fri 11 Dec, built in this order: BEH-001, BKD-001, GAME-002,
+  GRAFT-001, BEH-003, GAME-001, GAME-003, GO-001, BKD-002, DWF-001, DWF-002, BEH-002, CTRL-001 (revision 5).
+  Already built: CTRL-002/003/004, SUPER-001, HORIZON-001, DEAD-001/002.
 - **Where weights in context cannot matter:** GAME-001..003 and GO-001 start from an all-zero network, so "the
   weights as text" is a block of zeros. C5/C4/C6 are not run on them; they contribute to H3 (history) only.
 
@@ -233,10 +242,10 @@ and synthetic N(0, 0.1) agree within 1%). 4 s.f. costs only 20% more than 2 s.f.
 ### E1 — Main ablation (H1, H3)
 Run in two phases so the free window (until 13 Dec) goes to the comparisons that test hypotheses.
 
-- **Phase A (11–13 Dec):** C2, C3 and C5 on every built task (C5 not on the from-zero tasks, see 4.2). 3 samples ×
-  seed 0 on the core tasks, 2 on the rest. C3 − C2 tests H3; C5 − C3 tests H1. C8 (compact 32K) also runs on the FIX
-  tasks (CTRL-002/003/004, SUPER-001), 3 samples. Runs are sequential (section 4.2), roughly 4 per hour, so Phase A
-  is sized at about 150 runs. Run order interleaves conditions within each (task, sample), so a cut at any point
+- **Phase A (11–13 Dec):** C2, C3 and C5 on every built task (C5 not on the from-zero tasks, see 4.2). **4 samples**
+  × seed 0 on the core tasks (revision 5; 3 in revision 4), 2 on the rest. C3 − C2 tests H3; C5 − C3 tests H1. C8
+  (compact 32K) also runs on the FIX tasks (CTRL-001/002/003/004, SUPER-001) at the same sample counts. Up to 8
+  runs overlap (section 4.2); Phase A is about 180 runs when every task builds. Run order interleaves conditions within each (task, sample), so a cut at any point
   leaves complete pairs.
 - **Seed 1** on the core tasks for C3 and C5 (1 sample), a fresh subject network, to guard against memorization;
   cut first if time runs short.
@@ -344,8 +353,11 @@ Run in two phases so the free window (until 13 Dec) goes to the comparisons that
 
 - Prices as in 4.1. With the pinned prefix cached, a C5 turn at 1M tokens costs about $0.01 of cached input plus
   the new tokens; a full 50-turn C5 run on the largest fitting task is a few dollars at most at list price.
-- **Local is the bottleneck, not the API.** One job at a time on 4 CPUs / 2.7 GB. Measured: a simple LCH run takes
-  20–110 s; long multi-turn runs are expected to take 10–40 min. About 4 runs per hour, so about 90 runs per day.
+- **Throughput (revision 5).** Savant takes about 50 s per turn whatever the context size, so a run takes 8–45 min.
+  With up to 8 runs overlapping (SubQ allows 10 concurrent requests) and about 450 MB per run, the study's roughly
+  230 agent runs (Phase A about 180, C6, E2's 16, seed 1) take about 12–16 h of wall clock. Builds are no longer the
+  bottleneck: DEAD and CTRL build in seconds at the default 6 × 8 workers.
+- (Revision 4, superseded: one job at a time on 4 CPUs / 2.7 GB, about 4 runs per hour.)
 - WeightBench's per-task wall-clock limits (1–3 h) bound every run; LCH warns the model at 80% and stops issuing
   requests when less than 2 minutes remain.
 
@@ -354,7 +366,8 @@ Run in two phases so the free window (until 13 Dec) goes to the comparisons that
 | When | Work |
 |---|---|
 | Thu 10 Dec | Install, LCH, tests, sandbox checks on DEAD-001 (C3/C5/C6) and CTRL-002 (C4/C8). E0.1, E0.2. Builds, one at a time. |
-| Fri 11 Dec | Remaining builds and DEAD levels. E0.3 / C9 on BEH-001. E2 precondition. Section 14 checklist; freeze (tag `prereg-v1`). Start E1 Phase A. |
+| Thu 10 Dec (evening) | Move to the 16 GB Mac; rebuild and hash-compare; freeze (tag `prereg-v1`). Start the pipeline: E2 precondition, E0.2, E1 Phase A samples 0–1. |
+| Fri 11 Dec | Phase A samples 0–1 finish; E4 reads (C9/C7, E0.3), C6, DEAD-002 L4 and E2; Phase A samples 2–3. Remaining builds. |
 | Sat–Sun 12–13 Dec | E1 Phase A (continuous, sequential), then E2, C6, C7/C9. `analysis/make_figures.py` written against the first results. Casebook. |
 | Mon 14 Dec | Seed 1 and E3 if time allows. Final figures and tables. Blog post draft. |
 | Tue 15 Dec | Blog post final, X thread, repo cleaned. **Submit by 18:00 WAT.** |
@@ -409,7 +422,8 @@ Before freezing sections 3 and 7, check by hand:
 - [x] The three arXiv IDs in section 15 resolve to those exact papers (checked 10 Dec; OpenWSP is Moreira & Lumburovska; the critique is by N. S. Ahmed).
 - [x] Commit `8b6c717` exists on WeightBench and is the version we installed (HEAD of `main` on 10 Dec).
 - [x] Savant 1.4's request limit is 4M tokens (docs.subq.ai). Prices as in 4.1; no free-window end date is published.
-- [ ] Weight counts for each of the 23 CPU tasks, and for TR05-DEAD-002 at L1–5 and TR05-DEAD-001 at L0–4.
+- [x] Weight counts: every task built at the freeze is in `results/weights_per_task.json` (section 4.2 lists them);
+  tasks built later are counted as their builds finish. Counts are descriptive and choose nothing in the design.
 - [x] The weight counts quoted from the original WSP write-up in section 2 (only the verified 17,253 kept).
 
 ## 15. References
@@ -455,6 +469,20 @@ Before freezing sections 3 and 7, check by hand:
   under the real guard. Runs made by LCH 1.0.0 are kept as evidence but superseded: the queue re-runs them as
   sample + 100 and the analysis reads only LCH 1.0.1 runs, so every comparison uses one harness version.
   Precondition outcome so far: DEAD-002 at L1 is not at ceiling with tools (0.76, and 0.82 before quarantine).
+- **10 Dec 2026, revision 5** (move to a larger machine; frozen as `prereg-v1` before E1 Phase A):
+  - Machine: a 10-core Apple-silicon Mac, 16 GB (shared, about 5 GB free), WeightBench's macOS sandbox backend
+    (`sandbox-exec`) instead of bubblewrap (a Linux VM was not available; Runpod containers lack user namespaces).
+    Harness venv and agent venv match the laptop's versions (Python 3.12, numpy 2.5.4, scipy 1.18.1, torch 2.15.0).
+    Ported the queue's memory gate (`vm_stat`) and the pipeline's shell helpers; a debug run (DEAD-001 C5 r910)
+    completed clean in the macOS sandbox.
+  - Rebuilt the 14 builds at WeightBench's default 6 × 8 workers and compared public-artifact SHA-256 with
+    `results/artifact_hashes.json` (this machine's hashes: `results/artifact_hashes_mac.json`). Identical:
+    DEAD-001, DEAD-002 (L1, L2, L3), SUPER-001, HORIZON-001, GAME-002. Different (trained weights; different CPU
+    architecture and, for BEH/BKD/GAME/GRAFT, the laptop's 1 × 2 workers): BEH-001, BEH-003, BKD-001, CTRL-002/003/004,
+    GRAFT-001. Shapes and weight counts are unchanged. The only counted runs so far (DEAD-002 C3 L1 r100, L3 r0) used
+    the identical builds, so they stand; every later run uses this machine's builds.
+  - Scope: core samples in Phase A raised from 3 to 4 (fixed now, before any Phase A run); TR02-CTRL-001 restored
+    under the build-by-Friday rule (a FIX task, so C8 too). Sections 4.2, 7 (E1), 10, 11 and 14 updated.
 
 ## 17. Write-up and contest submission
 
