@@ -3,7 +3,9 @@
 **Working title:** Long-Context WSP
 **Model under study:** SubQ Savant 1.4 (`subq-savant-1.4`, up to 4M tokens per request)
 **Benchmark:** WeightBench v0.1 (github.com/Aayush-Marasini/WeightBench, pinned at commit `8b6c717`)
-**Status:** plan, revision 1, 10 Dec 2026 (not yet frozen; see the checklist in section 14 and the log in section 15)
+**Status:** plan, revision 2, 10 Dec 2026 (not yet frozen; see the checklist in section 14 and the log in section 16)
+**Output:** an empirical study, written up as a research blog post and an X thread for the Subquadratic
+`#BuiltWithSavant` contest. Hard deadline: **Tue 15 Dec, 11:59 p.m. PT** (= Wed 16 Dec, 08:59 WAT). See section 17.
 
 ---
 
@@ -194,7 +196,8 @@ C4 must pin the weights outside the 32K window. Otherwise the first turn truncat
 Run in two phases so the free window (until 13 Dec) goes to the comparisons that test hypotheses.
 
 - **Phase A (12–13 Dec):** C2, C3 and C5 on all 23 tasks. 4 samples × seed 0 on the 10 core tasks (5 if time
-  allows), 2 samples on the rest. C3 − C2 tests H3; C5 − C3 tests H1.
+  allows), 2 samples on the rest. C3 − C2 tests H3; C5 − C3 tests H1. C8 (compact 32K) also runs in Phase A on the
+  FIX tasks, so Fig 2 has the history-vs-compaction comparison even if E3 is cut.
 - **Seed 1** on the core tasks for C3 and C5 (2 samples), a fresh subject network, to guard against memorization.
 - **C1** on the 10 core tasks, 2 samples, for the C2 ≈ C1 check (can start on Day 1 in the background, after E0.6).
 - **Phase B:** C4 only on tasks where the mean C5 − C3 difference is at least 0.2 (threshold fixed now). This
@@ -300,13 +303,20 @@ Run in two phases so the free window (until 13 Dec) goes to the comparisons that
 
 ## 11. Timeline
 
+The contest deadline (section 17) leaves five working days, so analysis and writing start before all runs finish.
+
 | When | Work |
 |---|---|
-| Day 1 (10 Dec) | Install WeightBench + extras, confirm commit `8b6c717`, build the 23 tasks, count weights per task and per DEAD level. E0.1–E0.6. Start C1 on the core tasks in the background after E0.6. |
-| Day 2 (11 Dec) | Write LCH (`serialize.py`, loop, action protocol, compaction, config per condition). Debug on BEH-001, CTRL-002, DEAD-001. Check C2 ≈ C1. E2 precondition (C3 on DEAD-002 at L1 and L4). Confirm the 50-turn cap. Run the section 14 checklist and freeze pre-registration. |
-| Days 3–4 (12–13 Dec) | E1 Phase A (C2, C3, C5) and E2, inside the free window. |
-| Days 5–6 | E1 Phase B (C4 subset), E3 and E4. Transcript coding. |
-| Day 7+ | Analysis, figures, write-up. E5 if results justify it. |
+| Thu 10 Dec | Install WeightBench + extras, confirm commit `8b6c717`, build the 23 tasks, count weights per task and per DEAD level. E0.1–E0.6 (Fig 1 data). Start C1 on the core tasks in the background after E0.6. |
+| Fri 11 Dec | Write LCH (`serialize.py`, loop, action protocol, compaction, config per condition). Debug on BEH-001, CTRL-002, DEAD-001. Check C2 ≈ C1. E2 precondition (C3 on DEAD-002 at L1 and L4). Confirm the 50-turn cap. Run the section 14 checklist, freeze pre-registration (git tag `prereg-v1`). |
+| Sat–Sun 12–13 Dec | Free window. E1 Phase A (C2, C3, C5, plus C8 on FIX tasks), E2, and the E4 controls (C6, C7, C9; C7/C9 are single requests). Write `analysis/make_figures.py` against the first results as they land. Start the casebook. |
+| Mon 14 Dec | E3 (remaining truncation points), E1 Phase B if time allows. Final figures, tables, transcript coding. Blog post first draft. |
+| Tue 15 Dec | Blog post final, X thread, repo made public and cleaned. **Submit by 18:00 WAT** (15 h before the deadline). |
+| After 15 Dec | E5, Phase B and anything cut, as a follow-up post. |
+
+**Cut list, in order, if behind:** E5 → E1 Phase B (C4) → E3 128K/512K points (keep 32K, compact 32K, unbounded,
+which E1 already covers on FIX) → TR05-DEAD-001 second width → precision ablation → seed 1. Never cut: E0.2, E1
+Phase A, E2 on DEAD-002, C6 and C7/C9. Those are the four figures.
 
 ## 12. Deliverables
 
@@ -316,13 +326,19 @@ long-context-wsp/
   lch/                    # the harness: agent.py, serialize.py, protocol.py, configs/
   experiments/            # E0..E5 scripts, one entry point each
   runs/                   # WeightBench run dirs (ledger, transcript, result.json)
-  analysis/               # notebooks: paired diffs, bootstrap CIs, figures
+  analysis/               # make_figures.py regenerates every table and figure from runs/
+  casebook/               # paired transcript excerpts for the blog post and X thread
   RESULTS.md              # tables + figures + transcript case studies
+  blog/                   # the blog post and the X thread text
 ```
 
-Main figures: (1) E0 recall accuracy vs context length; (2) E2 S_WB vs network size, one line per condition (C3,
-C5, C9), with the 4M-token line marked; (3) E1 paired differences per task (C5 − C3, C3 − C2, C3 − C8); (4) the
-control results (C6; C7 vs C9; aligned permutations).
+Main figures, one per headline question:
+1. **E0.2:** recall and aggregation accuracy on raw float matrices from 50K to 3M tokens, set against Savant's
+   published long-context score on text (number and benchmark to be confirmed from SubQ's own materials).
+2. **E1:** paired per-task deltas C3 − C2 (history) and C5 − C3 (raw weights), with C3 − C8 (history vs
+   compaction), 95% bootstrap CIs, grouped by track.
+3. **E2:** S_WB vs weight count on the DEAD-002 ladder, lines for C3, C5 and C9, with the 4M-token line marked.
+4. **E4:** controls: dilution (C6 vs C3/C5) and structure (C7 unaligned vs C9 original vs aligned permutations).
 
 ## 13. Decisions
 
@@ -374,3 +390,37 @@ Before freezing sections 3 and 7, check by hand:
   - H1 now tested as C5 − C3. E1 split into Phase A (C2, C3, C5; n = 4–5 on core tasks) and Phase B (C4 on a
     pre-set subset, exploratory). C1 limited to the 10 core tasks, with an endpoint parity check (E0.6).
   - Open decisions resolved (section 13); pre-freeze checklist added (section 14).
+- **10 Dec 2026, revision 2:** the study is written up for the `#BuiltWithSavant` contest. Timeline compressed to
+  the 15 Dec deadline with a cut list (section 11); figures, casebook and blog folders added (section 12); write-up
+  and submission plan added (section 17). No change to hypotheses or experiments.
+
+## 17. Write-up and contest submission
+
+**Deadline:** Tue 15 Dec, 11:59 p.m. PT = Wed 16 Dec, 07:59 UTC = **08:59 WAT**. Internal target: submitted by
+Tue 15 Dec, 18:00 WAT. Both the X post and the submission form are due by then.
+
+**What we ship**
+1. **Public repo** (this one): frozen `plan.md` (tag `prereg-v1`), `lch/`, `experiments/`, `runs/` with the
+   WeightBench hash-chained ledgers checked by `weightbench-verify`, and `analysis/make_figures.py`, which
+   regenerates every table and figure from `runs/` in one command.
+2. **Blog post** (`blog/post.md`): the question, the setup in one paragraph, the four figures, two casebook
+   examples, what held and what didn't, limitations, and a link to the frozen plan so readers can check the
+   predictions were written first.
+3. **X thread** (`blog/thread.md`): about 6–8 posts. Hook (the headline result, positive or not), one figure per
+   post, one 3-panel transcript comparison, link to the repo and the post. Tags `@subquadratic`,
+   `#BuiltWithSavant #contest`.
+4. **Submission form**, with the repo, post and thread links.
+
+**Collected while running, not afterwards**
+- **Figures:** `make_figures.py` is written on 12 Dec against the first results and re-run as runs land, so 14 Dec
+  is spent reading results, not plotting.
+- **Casebook:** whenever a paired run differs sharply (e.g. a C2 or C8 run repeats a failed edit or loses a probe
+  result, and the C3/C5 run cites the earlier probe and lands the fix), save the turn numbers and excerpts to
+  `casebook/<task>-<seed>-<sample>.md`. Target: at least two strong examples, ideally one for history and one for
+  raw weights.
+- **Numbers for the post:** one line per experiment in `RESULTS.md` as soon as it finishes.
+
+**Framing.** Report what we find. A mixed or negative result (for example, raw floats stop being usable past some
+context length while full history still helps FIX) is a finding, and the pre-registered predictions are what make
+it credible. The post states that `cmd` runs are off the public leaderboard and that all comparisons hold the model
+fixed.
