@@ -8,6 +8,11 @@ Order (plan section 7): sample-major, then task, then condition, so that stoppin
 ``result.json`` exists) are skipped, so the queue is resumable after a crash or a session restart. Each run is
 ``experiments/run_lch.py``'s ``one_run`` (sandboxed WeightBench run, logged to ``logs/runs.jsonl``).
 
+Concurrency (``--jobs``, default 2). Agent runs spend most of their time waiting for the API, so several can
+overlap. Memory is the limit on this machine: a new run starts only when ``MemAvailable`` minus the expected peak of
+one run (``--run-mb``, default 450 MB: runner, agent and a guarded step process) still leaves ``--reserve-mb`` (default 700 MB) free; otherwise it waits.
+Builds never overlap with anything (experiments/pipeline.sh runs them as separate steps).
+
 Interrupted runs. WeightBench never reuses a run id, so a run killed before it wrote ``result.json`` (OOM, session
 restart: an infrastructure failure, not an agent outcome) blocks its id. Such a run is replaced by the same job with
 sample index ``sample + 100`` (then ``+ 200``); the analysis maps ``r<k>`` to logical sample ``k % 100``. A run that
@@ -21,6 +26,9 @@ import argparse
 import json
 import os
 import sys
+import threading
+import time
+from concurrent.futures import FIRST_COMPLETED, Future, ThreadPoolExecutor, wait
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -127,12 +135,32 @@ def e3() -> list[tuple]:
 QUEUES = {"phase-a": phase_a, "e2": e2, "precondition": precondition, "c6": c6, "seed1": seed1, "e3": e3}
 
 
+def mem_available_mb() -> float:
+    with open("/proc/meminfo") as f:
+        for line in f:
+            if line.startswith("MemAvailable:"):
+                return int(line.split()[1]) / 1024
+    raise RuntimeError("MemAvailable not in /proc/meminfo")
+
+
+_PRINT_LOCK = threading.Lock()
+
+
+def report(obj: dict) -> None:
+    with _PRINT_LOCK:
+        print(json.dumps(obj), flush=True)
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("queue", choices=sorted(QUEUES))
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--limit", type=int, default=None, help="stop after this many new runs")
     ap.add_argument("--max-turns", type=int, default=50)
+    ap.add_argument("--jobs", type=int, default=2, help="runs at a time (each is mostly API wait)")
+    ap.add_argument("--run-mb", type=float, default=450, help="expected peak memory of one run")
+    ap.add_argument("--reserve-mb", type=float, default=700, help="memory that must stay free")
+    ap.add_argument("--start-gap-s", type=float, default=20, help="pause between starts so memory use shows up")
     a = ap.parse_args()
     jobs = QUEUES[a.queue]()
     runnable, skipped = [], []
@@ -152,21 +180,45 @@ def main() -> int:
     lch_sha = run_lch.sync_lch()
     new = 0
     defaults: dict[str, object] = {}
-    for task, cond, seed, sample, level in runnable:
-        if a.limit is not None and new >= a.limit:
-            break
-        if task not in defaults:
-            defaults[task] = run_lch.default_level(task)
-        s = resolve_sample(task, cond, seed, sample, level, defaults[task])
-        if s is None:
-            print(json.dumps({"job": [task, cond, seed, sample, level], "status": "replacements_exhausted"}),
-                  flush=True)
-            continue
-        rec = run_lch.one_run(task, cond, seed, s, level, a.max_turns, lch_sha, env, False)
-        if rec["status"] != "exists":
+    running: set[Future] = set()
+    fields = ("run_id", "status", "s_wb", "valid", "quarantined", "audit_flags", "wall_s")
+
+    def finished(fut: Future) -> None:
+        try:
+            rec = fut.result()
+            report({k: rec.get(k) for k in fields})
+        except Exception as e:                     # one broken run must not stop the queue
+            report({"status": "queue_error", "error": repr(e)})
+
+    with ThreadPoolExecutor(max_workers=max(1, a.jobs)) as pool:
+        for task, cond, seed, sample, level in runnable:
+            if a.limit is not None and new >= a.limit:
+                break
+            if task not in defaults:
+                defaults[task] = run_lch.default_level(task)
+            s = resolve_sample(task, cond, seed, sample, level, defaults[task])
+            if s is None:
+                report({"job": [task, cond, seed, sample, level], "status": "replacements_exhausted"})
+                continue
+            rid = run_lch.run_id(task, cond, seed, s, level, defaults[task])
+            if (run_lch.RUNS / rid / "result.json").exists():
+                continue                            # finished with the current LCH version
+            # Wait for a free slot and enough memory (the first run always starts once nothing else is running).
+            while True:
+                done = {f for f in running if f.done()}
+                for f in done:
+                    finished(f)
+                running -= done
+                if len(running) < a.jobs and (not running or
+                                              mem_available_mb() - a.run_mb >= a.reserve_mb):
+                    break
+                wait(running, timeout=15, return_when=FIRST_COMPLETED)
+            running.add(pool.submit(run_lch.one_run, task, cond, seed, s, level, a.max_turns, lch_sha, env, False))
             new += 1
-        print(json.dumps({k: rec.get(k) for k in ("run_id", "status", "s_wb", "valid", "quarantined", "audit_flags",
-                                                   "wall_s")}), flush=True)
+            time.sleep(a.start_gap_s)
+        for f in list(running):
+            wait([f])
+            finished(f)
     return 0
 
 

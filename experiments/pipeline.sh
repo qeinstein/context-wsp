@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# The whole study, strictly one job at a time (the machine has 2.7 GB RAM and no swap).
+# The whole study on a 2.7 GB machine: builds and other local jobs strictly one at a time; agent-run queues overlap
+# up to 2 runs while at least 700 MB stays free (experiments/run_queue.py).
 #
 #   setsid nohup experiments/pipeline.sh > logs/pipeline.out 2>&1 < /dev/null &
 #

@@ -24,6 +24,7 @@ import os
 import shutil
 import subprocess
 import sys
+import threading
 import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
@@ -34,6 +35,7 @@ WB_PY = WB_ROOT / ".venv" / "bin" / "python"
 AGENT_VENV = Path(os.environ.get("WB_AGENT_VENV", Path.home() / "wb-agent-venv"))
 RUNS = WB_ROOT / "runs"
 LOG = ROOT / "logs" / "runs.jsonl"
+_LOG_LOCK = threading.Lock()   # runs may finish concurrently (experiments/run_queue.py --jobs)
 
 
 def sync_lch() -> str:
@@ -102,7 +104,7 @@ def one_run(task, condition, seed, sample, level, max_turns, lch_sha, env, dry_r
         rec.update({k: res.get(k) for k in ("s_wb", "s_plus", "valid", "quarantined", "audit_flags", "usage")})
     else:
         rec["stderr_tail"] = (proc.stderr or proc.stdout)[-3000:]
-    with LOG.open("a") as f:
+    with _LOG_LOCK, LOG.open("a") as f:
         f.write(json.dumps(rec) + "\n")
     return rec
 

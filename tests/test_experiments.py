@@ -63,3 +63,47 @@ def test_parse_reply():
     rep, conf = e4_reader.parse_reply('thinking\n```json\n{"m0": "breakout"}\n```\nCONFIDENCE: 72')
     assert rep == {"m0": "breakout"} and conf == 72.0
     assert e4_reader.parse_reply("no json") == (None, None)
+
+
+# ---- run queue: concurrency limit, memory gate, every job runs once ----------------------------------------------
+
+def _fake_queue(monkeypatch, tmp_path, mem_mb):
+    import threading
+    import time as _time
+
+    import run_queue
+    jobs = [("T-A", "C3", 0, s, None) for s in range(5)]
+    state = {"running": 0, "peak": 0, "ran": []}
+    lock = threading.Lock()
+
+    def one_run(task, cond, seed, sample, level, *rest):
+        with lock:
+            state["running"] += 1
+            state["peak"] = max(state["peak"], state["running"])
+        _time.sleep(0.2)
+        with lock:
+            state["running"] -= 1
+            state["ran"].append(sample)
+        return {"run_id": f"{task}-{sample}", "status": "done"}
+
+    monkeypatch.setitem(run_queue.QUEUES, "fake", lambda: jobs)
+    monkeypatch.setattr(run_queue, "built", lambda *a: True)
+    monkeypatch.setattr(run_queue, "resolve_sample", lambda task, cond, seed, sample, level, d: sample)
+    monkeypatch.setattr(run_queue, "mem_available_mb", lambda: mem_mb)
+    monkeypatch.setattr(run_queue.run_lch, "one_run", one_run)
+    monkeypatch.setattr(run_queue.run_lch, "sync_lch", lambda: "sha")
+    monkeypatch.setattr(run_queue.run_lch, "default_level", lambda t: None)
+    monkeypatch.setattr(run_queue.run_lch, "RUNS", tmp_path)
+    monkeypatch.setattr(sys, "argv", ["run_queue.py", "fake", "--jobs", "2", "--start-gap-s", "0"])
+    assert run_queue.main() == 0
+    return state
+
+
+def test_queue_overlaps_up_to_jobs_when_memory_allows(monkeypatch, tmp_path):
+    state = _fake_queue(monkeypatch, tmp_path, mem_mb=2000)
+    assert sorted(state["ran"]) == list(range(5)) and state["peak"] == 2
+
+
+def test_queue_runs_one_at_a_time_when_memory_is_low(monkeypatch, tmp_path):
+    state = _fake_queue(monkeypatch, tmp_path, mem_mb=1000)    # 1000 - 450 < 700: never a second run
+    assert sorted(state["ran"]) == list(range(5)) and state["peak"] == 1
