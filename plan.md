@@ -58,12 +58,13 @@ Each hypothesis states what would count against it. We write the predictions dow
 
 ### 4.1 Model
 - SubQ Savant 1.4 via the SubQ API (`https://api.subq.ai/v1`, OpenAI-compatible) for our harness.
-- The same model through Vercel AI Gateway (Anthropic Messages API) for the stock Claude Code harness (C1 only).
+- C1 only (last priority, see section 6): the same model inside a stock agent harness. Preferred route is Codex
+  pointed at the SubQ API; fallback is Claude Code through a translation layer (Vercel AI Gateway or LiteLLM).
 - Every condition uses the same model. Frontier-model numbers from the WeightBench leaderboard are context only,
   never the comparison that tests a hypothesis.
-- **Endpoint parity (C1 vs the rest).** The two endpoints may differ in default temperature, reasoning effort and
-  tool-call formatting. Before C1 runs, set and log the same sampling and reasoning parameters on both (E0.6). C1
-  exists only for the C2 ≈ C1 harness check, so it runs on the 10 core tasks only.
+- **Endpoint parity (C1 only).** If C1 goes through a different endpoint, set and log the same sampling and
+  reasoning parameters on both (E0.6). C1 exists only for the C2 ≈ C1 harness check, so it runs on the 10 core
+  tasks only.
 
 ### 4.2 Task set: the 23 CPU tasks
 These need no GPU and no Hugging Face licence (only the `tr01` and `tr02ctrl` extras).
@@ -156,7 +157,7 @@ audited. Quarantined runs count as 0, and we report the quarantine rate per cond
 | ID | Harness | Weights in context | Tools | History | Purpose |
 |---|---|---|---|---|---|
 | C0 | WeightBench `--condition behavior_only` | none (no weight files) | on | – | Floor: how much do weights help at all |
-| C1 | Stock Claude Code harness, Savant via gateway | via tools only | on | CLI auto-compaction | Stock-harness check, 10 core tasks only |
+| C1 | Stock harness (Codex or Claude Code), Savant | via tools only | on | CLI auto-compaction | Stock-harness check, 10 core tasks only. **Last priority** |
 | C2 | LCH | none | on | truncate 32K | Matches OpenWSP's open-model cap; H3 |
 | C3 | LCH | none | on | unbounded | Baseline for H1; H3 |
 | C4 | LCH | full, pinned outside the window | on | truncate 32K | Weights × history interaction (subset only, see E1) |
@@ -166,8 +167,10 @@ audited. Quarantined runs count as 0, and we report the quarantine rate per cond
 | C8 | LCH | none | on | compact 32K | Strong history baseline (H3) |
 | C9 | LCH | full | off | single request | Raw-only baseline for H5; raw-only curve for E2 |
 
-C2 vs C1 shows whether our harness matches the stock harness before we turn on any long-context feature. Without
-that check, harness quality and context would be confounded.
+C2 vs C1 shows whether our harness matches a stock harness. It is **last priority**: every hypothesis test compares
+conditions inside LCH, so harness quality cancels out of them. C1 only answers the outside question of whether LCH
+is unusually good or bad. It runs only if time is left after everything else; otherwise the write-up says that all
+conditions share one harness and no stock-harness comparison was made.
 
 C4 must pin the weights outside the 32K window. Otherwise the first turn truncates them and C4 becomes C2.
 
@@ -189,8 +192,8 @@ C4 must pin the weights outside the 32K window. Otherwise the first turn truncat
    and 3M tokens with a cache hit and a miss. Check whether Savant exposes native reasoning tokens. This sets the
    cost estimate and confirms the 50-turn cap fits the wall-clock limits.
 5. **Serializer cost.** CPU seconds `serialize.py` uses under the runtime guard at 20K, 240K and 740K weights.
-6. **Endpoint parity.** Send the same short prompt through the SubQ API and Vercel AI Gateway with the parameters we
-   plan to use; confirm temperature, reasoning effort and output limits are applied the same way. Log the settings.
+6. **Endpoint parity (only if C1 runs).** Send the same short prompt through the SubQ API and C1's route with the
+   parameters we plan to use; confirm temperature, reasoning effort and output limits are applied the same way. Log the settings.
 
 ### E1 — Main ablation (H1, H3)
 Run in two phases so the free window (until 13 Dec) goes to the comparisons that test hypotheses.
@@ -199,7 +202,7 @@ Run in two phases so the free window (until 13 Dec) goes to the comparisons that
   allows), 2 samples on the rest. C3 − C2 tests H3; C5 − C3 tests H1. C8 (compact 32K) also runs in Phase A on the
   FIX tasks, so Fig 2 has the history-vs-compaction comparison even if E3 is cut.
 - **Seed 1** on the core tasks for C3 and C5 (2 samples), a fresh subject network, to guard against memorization.
-- **C1** on the 10 core tasks, 2 samples, for the C2 ≈ C1 check (can start on Day 1 in the background, after E0.6).
+- **C1** (last priority) on the 10 core tasks, 2 samples, for the C2 ≈ C1 check, only if time is left.
 - **Phase B:** C4 only on tasks where the mean C5 − C3 difference is at least 0.2 (threshold fixed now). This
   splits the weights effect from the weights × history interaction. Because these tasks are chosen on outcome,
   C4 results are reported as exploratory and are not used to test H1.
@@ -271,8 +274,8 @@ Run in two phases so the free window (until 13 Dec) goes to the comparisons that
 
 | Threat | Mitigation |
 |---|---|
-| Harness quality confounded with context | C2 vs C1 check; identical prompt and protocol across LCH conditions |
-| C1 endpoint differs from the SubQ API | Parity check E0.6; same logged sampling and reasoning parameters |
+| Harness quality confounded with context | All hypothesis tests are within LCH, with identical prompt and protocol; C2 vs C1 check if time allows |
+| C1 endpoint differs from the SubQ API (if C1 runs) | Parity check E0.6; same logged sampling and reasoning parameters |
 | Memorization of public checkpoints | WeightBench seeds (new subject weights); permutation levels |
 | Longer prompt helps for reasons unrelated to content | Dilution control C6 |
 | Reading from statistics, not structure | Unaligned permutation C7 vs C9, no probes |
@@ -296,8 +299,8 @@ Run in two phases so the free window (until 13 Dec) goes to the comparisons that
   13 Dec, so heavy runs go first. Check the price of cached input tokens in E0.4.
 - With weights sent once and the prefix cached, a C5 run at ~1M tokens × ~30 turns is ≈ 30M input tokens, most of
   them cache hits, so ≤ $3 per run at list price and likely much less.
-- Phase A of E1 is about 3 conditions × (10 core tasks × 4 + 13 tasks × 2) ≈ 200 runs, plus seed 1 (≈ 40) and C1
-  (≈ 20). Most runs are much smaller than 1M tokens, so expect tens of dollars after the free window.
+- Phase A of E1 is about 3 conditions × (10 core tasks × 4 + 13 tasks × 2) ≈ 200 runs, plus seed 1 (≈ 40) and, if
+  time allows, C1 (≈ 20). Most runs are much smaller than 1M tokens, so expect tens of dollars after the free window.
 - Local: CPU only. The 50-turn cap keeps long-context runs inside WeightBench's per-task wall-clock limits (1–3 h);
   confirm with the E0.4 latencies and log time per turn.
 
@@ -307,14 +310,14 @@ The contest deadline (section 17) leaves five working days, so analysis and writ
 
 | When | Work |
 |---|---|
-| Thu 10 Dec | Install WeightBench + extras, confirm commit `8b6c717`, build the 23 tasks, count weights per task and per DEAD level. E0.1–E0.6 (Fig 1 data). Start C1 on the core tasks in the background after E0.6. |
-| Fri 11 Dec | Write LCH (`serialize.py`, loop, action protocol, compaction, config per condition). Debug on BEH-001, CTRL-002, DEAD-001. Check C2 ≈ C1. E2 precondition (C3 on DEAD-002 at L1 and L4). Confirm the 50-turn cap. Run the section 14 checklist, freeze pre-registration (git tag `prereg-v1`). |
+| Thu 10 Dec | Install WeightBench + extras, confirm commit `8b6c717`, build the 23 tasks, count weights per task and per DEAD level. E0.1–E0.5 (Fig 1 data). |
+| Fri 11 Dec | Write LCH (`serialize.py`, loop, action protocol, compaction, config per condition). Debug on BEH-001, CTRL-002, DEAD-001. E2 precondition (C3 on DEAD-002 at L1 and L4). Confirm the 50-turn cap. Run the section 14 checklist, freeze pre-registration (git tag `prereg-v1`). |
 | Sat–Sun 12–13 Dec | Free window. E1 Phase A (C2, C3, C5, plus C8 on FIX tasks), E2, and the E4 controls (C6, C7, C9; C7/C9 are single requests). Write `analysis/make_figures.py` against the first results as they land. Start the casebook. |
 | Mon 14 Dec | E3 (remaining truncation points), E1 Phase B if time allows. Final figures, tables, transcript coding. Blog post first draft. |
 | Tue 15 Dec | Blog post final, X thread, repo made public and cleaned. **Submit by 18:00 WAT** (15 h before the deadline). |
 | After 15 Dec | E5, Phase B and anything cut, as a follow-up post. |
 
-**Cut list, in order, if behind:** E5 → E1 Phase B (C4) → E3 128K/512K points (keep 32K, compact 32K, unbounded,
+**Cut list, in order, if behind:** C1 (and E0.6) → E1 Phase B (C4) → E3 128K/512K points (keep 32K, compact 32K, unbounded,
 which E1 already covers on FIX) → TR05-DEAD-001 second width → precision ablation → seed 1. Never cut: E0.2, E1
 Phase A, E2 on DEAD-002, C6 and C7/C9. Those are the four figures.
 
@@ -393,6 +396,8 @@ Before freezing sections 3 and 7, check by hand:
 - **10 Dec 2026, revision 2:** the study is written up for the `#BuiltWithSavant` contest. Timeline compressed to
   the 15 Dec deadline with a cut list (section 11); figures, casebook and blog folders added (section 12); write-up
   and submission plan added (section 17). No change to hypotheses or experiments.
+- **10 Dec 2026, revision 3:** C1 (stock-harness check) made last priority and first on the cut list; no gateway
+  needed for the core study. E0.6 runs only if C1 does.
 
 ## 17. Write-up and contest submission
 
