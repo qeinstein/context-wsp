@@ -1,0 +1,1 @@
+{"condition": "E3-T512K", "weights_in_context": "none", "history_mode": "truncate", "history_budget_tokens": 512000}

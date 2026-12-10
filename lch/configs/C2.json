@@ -1,0 +1,1 @@
+{"condition": "C2", "weights_in_context": "none", "history_mode": "truncate", "history_budget_tokens": 32000}
