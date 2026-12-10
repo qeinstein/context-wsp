@@ -1,7 +1,7 @@
 """The study's run queue: every planned LCH run in pre-registered order, executed strictly one at a time.
 
-    python experiments/queue.py phase-a [--dry-run] [--limit N]
-    python experiments/queue.py e2 | c6 | seed1 | precondition | e3
+    python experiments/run_queue.py phase-a [--dry-run] [--limit N]
+    python experiments/run_queue.py e2 | c6 | seed1 | precondition | e3
 
 Order (plan section 7): sample-major, then task, then condition, so that stopping at any point leaves complete
 (task, sample) pairs across conditions. Tasks without a finished build are skipped and listed. Finished runs (a

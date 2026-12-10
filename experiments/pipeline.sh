@@ -20,7 +20,7 @@ mem() { free -m | awk '/^Mem:/{print $7 " MB available"}'; }
 
 # Wait for anything this study started earlier (e.g. a build launched by hand) so two jobs never overlap.
 wait_idle() {
-  while pgrep -f "build_lowmem.py|e0_calibration.py|e4_reader.py|experiments/queue.py" >/dev/null; do sleep 30; done
+  while pgrep -f "build_lowmem.py|e0_calibration.py|e4_reader.py|experiments/run_queue.py|experiments/queue.py|weightbench run" >/dev/null; do sleep 30; done
 }
 
 build() {  # build <task> [level]; SEED=1 build ... for another seed
@@ -38,7 +38,7 @@ build() {  # build <task> [level]; SEED=1 build ... for another seed
   else say "build $task ${level:+L$level} FAILED rc=$rc; see logs/build_${task}_s${seed}${level:+_L$level}.log"; rm -rf "$dir"; fi
 }
 
-queue() { say "queue $* start"; "$PY" experiments/queue.py "$@" >> "$LOGS/queue.out" 2>&1; say "queue $* end rc=$?"; }
+queue() { say "queue $* start"; "$PY" experiments/run_queue.py "$@" >> "$LOGS/queue.out" 2>&1; say "queue $* end rc=$?"; }
 
 e4() {  # e4 <task> <variants> [level]
   [[ -e "$WB/artifacts/$1/seed0${3:+_L$3}/.built" ]] || { say "e4 $1 skipped (not built)"; return 0; }
