@@ -147,8 +147,16 @@ def main() -> int:
     models = load_models(ad / "public")
     OUT.mkdir(parents=True, exist_ok=True)
     out_path = OUT / f"{a.task}.jsonl"
+    done = set()
+    if out_path.exists():   # resumable: a finished (variant, level, seed, sample) without an API error is kept
+        for line in out_path.read_text().splitlines():
+            r = json.loads(line)
+            if "error" not in r:
+                done.add((r["variant"], r["level"], r["seed"], r["sample"]))
     for variant in a.variants.split(","):
         for sample in range(a.samples):
+            if not a.dry_run and (variant, a.level, a.seed, sample) in done:
+                continue
             perms = {}
             items = []
             rng = np.random.default_rng(a.perm_seed + sample)
@@ -180,10 +188,13 @@ def main() -> int:
                 report, conf = parse_reply(content)
                 rec.update(usage=comp.usage, latency_s=comp.latency_s, request_id=comp.request_id,
                            finish_reason=comp.finish_reason, reply=content[-6000:], report=report, confidence=conf)
-                if variant == "original" and report is not None:
+                # Scored against the original network's ground truth in both variants. For "unaligned" the shown
+                # network computes nothing meaningful, so a score above chance means the answer came from per-tensor
+                # statistics and priors, not from tracing the network (H5).
+                if report is not None:
                     ev = task.evaluate(ad, Submission("report", report=report))
                     rec.update(s_plus=ev.s_plus, eval_details=ev.details)
-                elif variant == "original":
+                else:
                     rec.update(s_plus=0.0, eval_details={"reason": "no parsable report"})
             except APIError as e:
                 rec["error"] = str(e)
