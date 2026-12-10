@@ -20,7 +20,9 @@ mem() { free -m | awk '/^Mem:/{print $7 " MB available"}'; }
 
 # Wait for anything this study started earlier (e.g. a build launched by hand) so two jobs never overlap.
 wait_idle() {
-  while pgrep -f "build_lowmem.py|e0_calibration.py|e4_reader.py|experiments/run_queue.py|experiments/queue.py|weightbench run" >/dev/null; do sleep 30; done
+  # Match interpreters only: a shell whose command line merely mentions these names must not block the pipeline.
+  while pgrep -f "^[^ ]*python[0-9.]* [^ ]*(build_lowmem|e0_calibration|e4_reader|run_queue|queue)\.py|^[^ ]*python[0-9.]* [^ ]*/weightbench run|^[^ ]*/weightbench run" \
+      >/dev/null; do sleep 30; done
 }
 
 build() {  # build <task> [level]; SEED=1 build ... for another seed

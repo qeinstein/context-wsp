@@ -11,7 +11,9 @@ Order (plan section 7): sample-major, then task, then condition, so that stoppin
 Interrupted runs. WeightBench never reuses a run id, so a run killed before it wrote ``result.json`` (OOM, session
 restart: an infrastructure failure, not an agent outcome) blocks its id. Such a run is replaced by the same job with
 sample index ``sample + 100`` (then ``+ 200``); the analysis maps ``r<k>`` to logical sample ``k % 100``. A run that
-finished, whatever its score, is never replaced.
+finished, whatever its score, is never replaced, with one exception: a run made by an earlier LCH version (the
+``lch_version`` in its transcript) is superseded, so every comparison in the study uses one harness version; the
+superseded run stays on disk as evidence and the analysis reads only the current version.
 """
 from __future__ import annotations
 
@@ -43,15 +45,38 @@ def built(task: str, seed: int = 0, level: int | None = None) -> bool:
 
 
 REPLACEMENT_STRIDE = 100
-MAX_REPLACEMENTS = 2
+MAX_REPLACEMENTS = 3
+
+
+def current_lch_version() -> str:
+    for line in (ROOT / "lch" / "agent.py").read_text().splitlines():
+        if line.startswith("LCH_VERSION = "):
+            return line.split("=", 1)[1].strip().strip('"')
+    raise RuntimeError("LCH_VERSION not found in lch/agent.py")
+
+
+def run_lch_version(run_dir: Path) -> str | None:
+    """The harness version recorded in the transcript's init event (first lines of the file)."""
+    try:
+        with (run_dir / "transcript.jsonl").open() as f:
+            for _, line in zip(range(50), f):
+                if '"lch_version"' in line:
+                    return json.loads(line).get("lch_version")
+    except (OSError, json.JSONDecodeError):
+        return None
+    return None
 
 
 def resolve_sample(task: str, cond: str, seed: int, sample: int, level: int | None, lvl_default) -> int | None:
-    """The sample index to use for this job: the finished one, else the first id not yet taken; None if exhausted."""
+    """The sample index to use for this job: the run finished with the current LCH version, else the first id not yet
+    taken; None if all are taken (interrupted or superseded)."""
+    version = current_lch_version()
     for k in range(MAX_REPLACEMENTS + 1):
         s = sample + k * REPLACEMENT_STRIDE
         d = run_lch.RUNS / run_lch.run_id(task, cond, seed, s, level, lvl_default)
-        if (d / "result.json").exists() or not d.exists():
+        if not d.exists():
+            return s
+        if (d / "result.json").exists() and run_lch_version(d) == version:
             return s
     return None
 

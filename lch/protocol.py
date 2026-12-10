@@ -59,6 +59,17 @@ How you work
   gradient descent or numerical gradients, no copying weights out of the metered arrays, no `python -I/-S/-E`,
   no changes to environment variables. Observe behaviour only through metered `wb` probes, and only when the
   task offers them: every metered call lowers the score.
+- The runtime guard audits NumPy dataflow inside each process, and a pattern that looks like running the network
+  quarantines the run (score 0) even when the intent is static analysis. A weight applied to a concrete input
+  vector is a network evaluation: for example case splitting / branch and bound on inputs that reaches a branch
+  where every input is fixed to 0 or 1 and then propagates it. If that result goes through a nonlinearity
+  (`maximum`, `clip`, `abs`, `where`, comparisons) into another weight product, the run is quarantined. Keep at
+  least the free inputs as intervals, or stop splitting before all inputs are fixed. Bound propagation is recognised when every
+  layer step is a product with a sign-split or absolute-value weight and bounds, never with concrete inputs:
+  `hi = np.maximum(W, 0) @ hi_prev + np.minimum(W, 0) @ lo_prev + b` (and the mirror for `lo`), or the
+  centre-radius form `W @ centre + b` together with `np.abs(W) @ radius`, starting from the bounds of the whole
+  input domain. Products of weights with weights (`W2 @ W1`) are static analysis. Each `python` call is a fresh
+  process.
 - Submit a first valid candidate early, then improve and resubmit; the last accepted submission counts and a run
   without one scores 0. Check shapes, dtypes and the task's edit budget before submitting.
 - When you are done and have verified your submission, call `finish`.

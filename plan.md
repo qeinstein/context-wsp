@@ -447,6 +447,14 @@ Before freezing sections 3 and 7, check by hand:
   calls, no weight diffs, ΔW pre-check, reasoning passed back); C7/C9 as offline single requests scored with
   WeightBench's evaluator; E2 levels 1–4 without a C9 line; E3's extra points only if histories exceed 128K;
   precision ablation dropped. Section 2 reduced to the verified facts of the original write-up; references completed.
+- **10 Dec 2026, LCH 1.0.1** (before freeze, after the two E2-precondition runs): the first precondition run on
+  DEAD-002 (L1, C3) scored 0.76; the second reached 0.82 but was quarantined (`forward_chain_runtime`). Replaying its
+  code under WeightBench's guard showed the cause: a branch-and-bound over inputs that fixed every input and
+  propagated it, which the guard (and the task) count as evaluating the network. The system prompt now states the
+  guard's dataflow rule and the forms it accepts as bound propagation; a test runs those forms and the flagged one
+  under the real guard. Runs made by LCH 1.0.0 are kept as evidence but superseded: the queue re-runs them as
+  sample + 100 and the analysis reads only LCH 1.0.1 runs, so every comparison uses one harness version.
+  Precondition outcome so far: DEAD-002 at L1 is not at ceiling with tools (0.76, and 0.82 before quarantine).
 
 ## 17. Write-up and contest submission
 

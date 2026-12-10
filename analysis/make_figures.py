@@ -68,8 +68,30 @@ def last_result_event(transcript: Path) -> dict:
     return {}
 
 
-def load_runs(dirs: list[Path], include_debug: bool = False) -> list[dict]:
+def lch_version_of(transcript: Path) -> str | None:
+    try:
+        with transcript.open() as f:
+            for _, line in zip(range(50), f):
+                if '"lch_version"' in line:
+                    return json.loads(line).get("lch_version")
+    except (OSError, json.JSONDecodeError):
+        return None
+    return None
+
+
+def current_lch_version() -> str:
+    for line in (ROOT / "lch" / "agent.py").read_text().splitlines():
+        if line.startswith("LCH_VERSION = "):
+            return line.split("=", 1)[1].strip().strip('"')
+    raise RuntimeError("LCH_VERSION not found")
+
+
+def load_runs(dirs: list[Path], include_debug: bool = False, version: str | None = None) -> list[dict]:
+    """Finished runs made by LCH ``version`` (default: the current one). One run per (task, cond, seed, level, logical
+    sample): if a replacement also finished, the lowest sample index is kept."""
+    version = version or current_lch_version()
     seen: set[str] = set()
+    keys: set[tuple] = set()
     runs = []
     for base in dirs:
         if not base.is_dir():
@@ -82,6 +104,12 @@ def load_runs(dirs: list[Path], include_debug: bool = False) -> list[dict]:
             if sample >= 900 and not include_debug:
                 continue
             seen.add(d.name)
+            if lch_version_of(d / "transcript.jsonl") != version:
+                continue
+            key = (m["task"], m["cond"], int(m["seed"]), m["level"], sample % 100)
+            if key in keys:
+                continue
+            keys.add(key)
             res = json.loads((d / "result.json").read_text())
             ev = last_result_event(d / "transcript.jsonl")
             ok = bool(res.get("valid")) and not res.get("quarantined")
@@ -283,6 +311,8 @@ def fig_ladder(runs: list[dict], weights: dict, out: Path, plt) -> dict:
     for cond in ("C3", "C5"):
         xs = [size[lvl] for lvl in levels if pts.get((cond, lvl))]
         ms = [float(np.mean(pts[(cond, lvl)])) for lvl in levels if pts.get((cond, lvl))]
+        if not xs:
+            continue
         for lvl in levels:
             for s in pts.get((cond, lvl), []):
                 ax.plot(size[lvl], s, "o", color=COND_COLOR[cond], ms=3, alpha=0.35, mew=0)
@@ -293,6 +323,10 @@ def fig_ladder(runs: list[dict], weights: dict, out: Path, plt) -> dict:
     for lvl in levels:
         ax.text(size[lvl], 1.07, f"L{lvl}", fontsize=6, color=INK2, ha="center")
     ax.set_ylim(-0.03, 1.12)
+    from matplotlib.ticker import FuncFormatter, NullFormatter
+    ax.xaxis.set_major_formatter(FuncFormatter(lambda v, _: f"{v / 1e6:g}M" if v >= 1e6 else f"{v / 1e3:g}K"))
+    ax.xaxis.set_minor_formatter(NullFormatter())
+    ax.set_xlim(min(size.values()) / 2, max(fit, max(size.values())) * 2)
     ax.set_xlabel("Weights in the network (public arrays)", fontsize=8, color=INK2)
     ax.set_ylabel("S_WB", fontsize=8, color=INK2)
     ax.set_title("E2  TR05-DEAD-002 size ladder", fontsize=9, color=INK, loc="left")
@@ -421,6 +455,7 @@ def main() -> int:
     ap.add_argument("--boot", type=int, default=10000)
     ap.add_argument("--seed", type=int, default=20261210)
     ap.add_argument("--include-debug", action="store_true", help="also read debug runs (sample >= 900); testing only")
+    ap.add_argument("--lch-version", default=None, help="harness version to analyse (default: the current lch/agent.py)")
     a = ap.parse_args()
     import matplotlib
     matplotlib.use("Agg")
@@ -430,7 +465,7 @@ def main() -> int:
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
 
-    runs = load_runs([Path(p) for p in a.runs], a.include_debug)
+    runs = load_runs([Path(p) for p in a.runs], a.include_debug, a.lch_version)
     recall = load_jsonl(ROOT / "results/e0/e02_recall.jsonl")
     e4 = [r for p in sorted((ROOT / "results/e4").glob("*.jsonl")) for r in load_jsonl(p)]
     weights = {}

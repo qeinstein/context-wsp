@@ -520,7 +520,7 @@ def main(argv: list[str] | None = None) -> int:
         return 1
 
 
-LCH_VERSION = "1.0.0"
+LCH_VERSION = "1.0.1"
 
 if __name__ == "__main__":
     sys.exit(main())

@@ -527,3 +527,54 @@ def test_agent_padding_condition(tmp_path, monkeypatch):
     setup = next(e for e in events if e.get("subtype") == "lch_setup")
     blk = setup["context_block"]
     assert blk["kind"] == "padding" and blk["weights_chars"] - 40 <= blk["chars"] <= blk["weights_chars"]
+
+
+# ---- the system prompt's guard note matches WeightBench's real runtime guard ------------------------------------
+
+GUARD_LOAD = ("import numpy as np\nz = np.load('mlp.npz')\n"
+              "layers = [(z['W1'], z['b1']), (z['W2'], z['b2']), (z['W3'], z['b3'])]\n")
+GUARD_CASES = {
+    # the two forms the prompt recommends: never a forward chain
+    "sign_split": ("lo, hi = np.zeros(4), np.ones(4)\nfor W, b in layers:\n"
+                   "    Wp, Wn = np.maximum(W, 0), np.minimum(W, 0)\n"
+                   "    hi, lo = Wp @ hi + Wn @ lo + b, Wp @ lo + Wn @ hi + b\n"
+                   "    hi, lo = np.maximum(hi, 0), np.maximum(lo, 0)\n", False),
+    "centre_radius": ("c, r = np.full(4, .5), np.full(4, .5)\nfor W, b in layers:\n"
+                      "    m = W @ c + b; d = np.abs(W) @ r\n"
+                      "    lo, hi = np.maximum(m - d, 0), np.maximum(m + d, 0)\n"
+                      "    c, r = (lo + hi) / 2, (hi - lo) / 2\n", False),
+    # the pattern the prompt warns about (seen in a real quarantined run): fixing inputs, then propagating
+    # a case split that has fixed every input: W1[:, idx] is the whole W1, so this evaluates the network on an input
+    "case_split": ("W1, b1 = layers[0]; W2, b2 = layers[1]\nidx = np.arange(4); fixed = np.array([1., 0., 1., 1.])\n"
+                   "base = b1 + W1[:, idx] @ fixed[idx]\nh1 = np.maximum(0, base)\n"
+                   "c = W2 @ h1 + b2\n", True),
+}
+
+
+@pytest.mark.skipif(not (ROOT / "external" / "WeightBench" / "weightbench").exists(), reason="WeightBench not cloned")
+@pytest.mark.parametrize("case", sorted(GUARD_CASES))
+def test_prompt_guard_note_matches_runtime_guard(tmp_path, case):
+    wb_root = ROOT / "external" / "WeightBench"
+    wb_py = wb_root / ".venv" / "bin" / "python"
+    public = tmp_path / "public"
+    public.mkdir()
+    rng = np.random.default_rng(0)
+    np.savez(public / "mlp.npz", W1=rng.normal(size=(8, 4)).astype(np.float32), b1=rng.normal(size=8).astype(np.float32),
+             W2=rng.normal(size=(6, 8)).astype(np.float32), b2=rng.normal(size=6).astype(np.float32),
+             W3=rng.normal(size=(1, 6)).astype(np.float32), b3=np.zeros(1, np.float32))
+    install = ("import sys\nfrom pathlib import Path\nfrom weightbench.harness import sandbox\n"
+               "print(sandbox.install_guard(Path(sys.argv[1]), Path(sys.argv[2])))\n")
+    import subprocess
+    root = Path(subprocess.run([str(wb_py), "-c", install, str(tmp_path / "guard"), str(public)], cwd=wb_root,
+                               capture_output=True, text=True, check=True).stdout.strip())
+    env = {k: v for k, v in os.environ.items() if not k.startswith("WB_")}
+    env.update(PYTHONPATH=str(root / "lib"), WB_TRACE_DIR=str(root / "trace"),
+               WB_SHAPES=str(root / "lib" / "shapes.json"), OPENBLAS_NUM_THREADS="1")
+    code, should_chain = GUARD_CASES[case]
+    r = subprocess.run([str(wb_py), "-c", GUARD_LOAD + code], cwd=public, env=env, capture_output=True, text=True,
+                       timeout=120)
+    assert r.returncode == 0, r.stderr
+    chains = sum(json.loads(p.read_text()).get("forward_chains", 0) for p in (root / "trace").glob("*.json"))
+    assert (chains > 0) == should_chain, (case, chains)
+    assert ("every input is fixed" in protocol.SYSTEM_PROMPT) and ("np.maximum(W, 0) @ hi_prev" in
+                                                                        protocol.SYSTEM_PROMPT)
