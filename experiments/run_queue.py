@@ -25,6 +25,8 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
+import subprocess
 import sys
 import threading
 import time
@@ -41,9 +43,10 @@ CORE = ["TR01-BEH-001", "TR01-BKD-001", "TR02-CTRL-002", "TR02-CTRL-003", "TR02-
         "TR04-GAME-002", "TR04-GRAFT-001", "TR05-DEAD-002", "TR01-BEH-003"]
 CORE_FALLBACK = "TR04-HORIZON-001"           # replaces BEH-003 in the core if BEH-003 does not build
 OTHER = ["TR05-DEAD-001", "TR04-HORIZON-001", "TR04-GAME-001", "TR04-GAME-003", "TR04-GO-001", "TR01-BKD-002",
-         "TR01-DWF-001", "TR01-DWF-002", "TR01-BEH-002"]
+         "TR01-DWF-001", "TR01-DWF-002", "TR01-BEH-002", "TR02-CTRL-001"]   # CTRL-001 added in plan revision 5
 FROM_ZERO = {"TR04-GAME-001", "TR04-GAME-002", "TR04-GAME-003", "TR04-GO-001"}   # weights in context are all zeros
-FIX = ["TR02-CTRL-002", "TR02-CTRL-003", "TR02-CTRL-004", "TR02-SUPER-001"]
+FIX = ["TR02-CTRL-002", "TR02-CTRL-003", "TR02-CTRL-004", "TR02-SUPER-001", "TR02-CTRL-001"]
+CORE_SAMPLES, OTHER_SAMPLES = 4, 2           # plan section 7, E1 Phase A (revision 5)
 C6_TASKS = ["TR01-BEH-001", "TR01-BKD-001", "TR02-CTRL-002", "TR02-CTRL-003", "TR02-CTRL-004", "TR05-DEAD-002"]
 
 
@@ -101,8 +104,8 @@ def phase_a() -> list[tuple]:
     core = core_tasks()
     other = [t for t in OTHER if t not in core]
     jobs = []
-    for sample in range(3):
-        for task in core + (other if sample < 2 else []):
+    for sample in range(CORE_SAMPLES):
+        for task in core + (other if sample < OTHER_SAMPLES else []):
             conds = ["C2", "C3"] + ([] if task in FROM_ZERO else ["C5"]) + (["C8"] if task in FIX else [])
             jobs += [(task, c, 0, sample, None) for c in conds]
     return jobs
@@ -136,11 +139,31 @@ QUEUES = {"phase-a": phase_a, "e2": e2, "precondition": precondition, "c6": c6, 
 
 
 def mem_available_mb() -> float:
+    """Memory a new process can get without swapping: ``MemAvailable`` on Linux; on macOS the closest equivalent from
+    ``vm_stat``, free + inactive + speculative + purgeable pages (what the kernel can hand out without compressing)."""
+    if sys.platform == "darwin":
+        return _darwin_available_mb(subprocess.run(["vm_stat"], capture_output=True, text=True, check=True).stdout)
     with open("/proc/meminfo") as f:
         for line in f:
             if line.startswith("MemAvailable:"):
                 return int(line.split()[1]) / 1024
     raise RuntimeError("MemAvailable not in /proc/meminfo")
+
+
+def _darwin_available_mb(vm_stat: str) -> float:
+    m = re.search(r"page size of (\d+) bytes", vm_stat)
+    if not m:
+        raise RuntimeError("page size not in vm_stat output")
+    pages = {}
+    for line in vm_stat.splitlines():
+        k, _, v = line.partition(":")
+        if v.strip().rstrip(".").isdigit():
+            pages[k.strip()] = int(v.strip().rstrip("."))
+    keys = ("Pages free", "Pages inactive", "Pages speculative", "Pages purgeable")
+    missing = [k for k in keys if k not in pages]
+    if missing:
+        raise RuntimeError(f"vm_stat lacks {missing}")
+    return sum(pages[k] for k in keys) * int(m.group(1)) / 2**20
 
 
 _PRINT_LOCK = threading.Lock()

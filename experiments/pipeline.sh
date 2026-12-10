@@ -4,7 +4,10 @@
 # started on; on a 16 GB / 8+ vCPU machine use, for example:
 #   BUILD_PROCS=6 BUILD_THREADS=8 QUEUE_JOBS=8 RESERVE_MB=1500 experiments/pipeline.sh
 #
-#   setsid nohup experiments/pipeline.sh > logs/pipeline.out 2>&1 < /dev/null &
+#   Linux: setsid nohup experiments/pipeline.sh >> logs/pipeline.out 2>&1 < /dev/null &
+#   macOS: nohup python3 -c 'import os,sys; os.setsid(); os.execvp(sys.argv[1], sys.argv[1:])' \
+#            experiments/pipeline.sh >> logs/pipeline.out 2>&1 < /dev/null &
+#          (needs GNU `timeout`: brew install coreutils)
 #
 # Every step is idempotent: builds are skipped when their `.built` marker exists, the run queues skip finished runs,
 # E0.2 and E4 skip finished batches/samples. Re-running the script after a crash resumes where it stopped.
@@ -19,7 +22,14 @@ cd "$ROOT"
 
 stamp() { date +%Y-%m-%dT%H:%M:%S%z; }
 say() { echo "[$(stamp)] $*"; }
-mem() { free -m | awk '/^Mem:/{print $7 " MB available"}'; }
+mem() {   # same estimate as run_queue.mem_available_mb
+  if [[ $(uname -s) == Darwin ]]; then
+    vm_stat | awk '/page size of/{ps=$8} /^Pages (free|inactive|speculative|purgeable):/{gsub(/\./,"",$NF); n+=$NF}
+                   END{printf "%d MB available\n", n*ps/1048576}'
+  else free -m | awk '/^Mem:/{print $7 " MB available"}'; fi
+}
+diskfree() { df -h "$ROOT" | awk 'NR==2{print $4}'; }
+command -v timeout >/dev/null || { echo "GNU timeout missing (macOS: brew install coreutils)" >&2; exit 1; }
 
 # Wait for anything this study started earlier (e.g. a build launched by hand) so two jobs never overlap.
 wait_idle() {
@@ -42,7 +52,7 @@ build() {  # build <task> [level]; SEED=1 build ... for another seed
   if [[ -e "$dir/.built" ]]; then say "build $task ${level:+L$level} already built"; return 0; fi
   if [[ -f "$SKIP" ]] && grep -qxF "$key" "$SKIP"; then say "build $task ${level:+L$level} skipped (in build_skip.txt)"; return 0; fi
   [[ -d "$dir" ]] && { say "removing partial build $dir"; rm -rf "$dir"; }
-  say "build $task ${level:+L$level} start ($(mem), $(df -h / | awk 'NR==2{print $4}') disk free)"
+  say "build $task ${level:+L$level} start ($(mem), $(diskfree) disk free)"
   local t0=$SECONDS
   (cd "$WB" && OPENBLAS_NUM_THREADS=$BUILD_THREADS timeout --signal=TERM --kill-after=60 "$BUILD_TIMEOUT" "$PY" "$ROOT/experiments/build_lowmem.py" --task "$task" --seed "$seed" \
       --procs "$BUILD_PROCS" --threads "$BUILD_THREADS" ${level:+--level $level}) > "$LOGS/build_${task}_s${seed}${level:+_L$level}.log" 2>&1
@@ -84,7 +94,7 @@ say "e0.2 end rc=$?"
 # 3. E1 Phase A, samples 0 and 1 (sample-major, resumable).
 queue phase-a --samples 0,1
 
-# 4. The never-cut controls before Phase A's third sample: C9/C7 raw-only reads (E0.3 is BEH-001 original),
+# 4. The never-cut controls before Phase A's third and fourth samples: C9/C7 raw-only reads (E0.3 is BEH-001 original),
 #    C6 dilution, then the E2 size ladder.
 e4 TR01-BEH-001 original,unaligned
 build TR01-BEH-001 1
@@ -95,11 +105,11 @@ queue c6
 build TR05-DEAD-002 4
 queue e2
 
-# 5. Phase A, third core sample.
-queue phase-a --samples 2
+# 5. Phase A, third and fourth core samples.
+queue phase-a --samples 2,3
 
 # 6. Remaining builds, then Phase A again to pick them up.
-for t in TR04-GAME-001 TR04-GAME-003 TR04-GO-001 TR01-BKD-002 TR01-DWF-001 TR01-DWF-002 TR01-BEH-002; do build "$t"; done
+for t in TR04-GAME-001 TR04-GAME-003 TR04-GO-001 TR01-BKD-002 TR01-DWF-001 TR01-DWF-002 TR01-BEH-002 TR02-CTRL-001; do build "$t"; done
 queue phase-a
 
 # 7. Seed 1 on the core tasks (first to be cut). E3's 128K/512K points are launched by hand only if E1 histories

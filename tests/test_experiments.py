@@ -5,6 +5,7 @@ import sys
 from pathlib import Path
 
 import numpy as np
+import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "experiments"))
@@ -107,3 +108,24 @@ def test_queue_overlaps_up_to_jobs_when_memory_allows(monkeypatch, tmp_path):
 def test_queue_runs_one_at_a_time_when_memory_is_low(monkeypatch, tmp_path):
     state = _fake_queue(monkeypatch, tmp_path, mem_mb=1000)    # 1000 - 450 < 700: never a second run
     assert sorted(state["ran"]) == list(range(5)) and state["peak"] == 1
+
+
+def test_darwin_available_mb_parses_vm_stat():
+    import run_queue
+    out = ("Mach Virtual Memory Statistics: (page size of 16384 bytes)\n"
+           "Pages free:                                    10344.\n"
+           "Pages active:                                 315154.\n"
+           "Pages inactive:                               314295.\n"
+           "Pages speculative:                              1996.\n"
+           "Pages wired down:                             156667.\n"
+           "Pages purgeable:                                5472.\n"
+           '"Translation faults":                     1513440239.\n')
+    assert run_queue._darwin_available_mb(out) == (10344 + 314295 + 1996 + 5472) * 16384 / 2**20
+    with pytest.raises(RuntimeError):
+        run_queue._darwin_available_mb(out.replace("Pages purgeable", "Pages other"))
+
+
+def test_mem_available_mb_on_this_host():
+    import run_queue
+    mb = run_queue.mem_available_mb()
+    assert 0 < mb < 1 << 24
