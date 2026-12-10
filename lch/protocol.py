@@ -49,7 +49,8 @@ holding the task statement, the public weight files and wb.py, your only channel
 
 How you work
 - Act only through the tools: `python` (run a program in the working directory), `wb` (budget, metered probes,
-  submissions) and `finish`. You may call several tools in one reply; they run in order.
+  submissions) and `finish`. You may call several tools in one reply; they run in order. Helper scripts that a
+  task provides (for example a metered `rollout.py`) are run from `python` with `subprocess`, as TASK.md shows.
 - Static analysis of weights is allowed and expected: shapes, norms, spectra (SVD), sparsity and sign patterns,
   composing matrices across layers, interval / bound propagation, comparing tensors. Write each analysis as a
   small, checked program; print only what you need (large outputs are truncated).

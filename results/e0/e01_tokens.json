@@ -1,0 +1,268 @@
+{
+ "base_prompt_tokens": 34,
+ "rows": [
+  {
+   "source": "TR05-DEAD-002 mlp.npz",
+   "sig": 2,
+   "numel": 20353,
+   "chars": 137264,
+   "tokens": 91170,
+   "tokens_per_weight": 4.4794379206996515,
+   "chars_per_token": 1.5055829768564222
+  },
+  {
+   "source": "TR05-DEAD-002 mlp.npz",
+   "sig": 3,
+   "numel": 20353,
+   "chars": 157530,
+   "tokens": 101772,
+   "tokens_per_weight": 5.000343929641822,
+   "chars_per_token": 1.547871713241363
+  },
+  {
+   "source": "TR05-DEAD-002 mlp.npz",
+   "sig": 4,
+   "numel": 20353,
+   "chars": 177858,
+   "tokens": 109453,
+   "tokens_per_weight": 5.377733012332334,
+   "chars_per_token": 1.6249714489324185
+  },
+  {
+   "source": "TR05-DEAD-002 mlp.npz",
+   "sig": 6,
+   "numel": 20353,
+   "chars": 218592,
+   "tokens": 122082,
+   "tokens_per_weight": 5.998231218984916,
+   "chars_per_token": 1.7905342310905785
+  },
+  {
+   "source": "synthetic N(0,0.1) 96x96 x2",
+   "sig": 2,
+   "numel": 18432,
+   "chars": 124304,
+   "tokens": 81966,
+   "tokens_per_weight": 4.446940104166667,
+   "chars_per_token": 1.516531244662421
+  },
+  {
+   "source": "synthetic N(0,0.1) 96x96 x2",
+   "sig": 3,
+   "numel": 18432,
+   "chars": 142656,
+   "tokens": 92202,
+   "tokens_per_weight": 5.002278645833333,
+   "chars_per_token": 1.5472115572330318
+  },
+  {
+   "source": "synthetic N(0,0.1) 96x96 x2",
+   "sig": 4,
+   "numel": 18432,
+   "chars": 161157,
+   "tokens": 98508,
+   "tokens_per_weight": 5.344401041666667,
+   "chars_per_token": 1.6359788037519796
+  },
+  {
+   "source": "synthetic N(0,0.1) 96x96 x2",
+   "sig": 6,
+   "numel": 18432,
+   "chars": 197855,
+   "tokens": 110555,
+   "tokens_per_weight": 5.997992621527778,
+   "chars_per_token": 1.7896522093075844
+  }
+ ],
+ "api_events": [
+  {
+   "subtype": "lch_api",
+   "purpose": "e01_base",
+   "attempt": 1,
+   "status": 200,
+   "request_id": "req_proxy_mxhlhs03_k1xe98",
+   "latency_s": 10.898,
+   "usage": {
+    "prompt_tokens": 34,
+    "completion_tokens": 31,
+    "total_tokens": 65,
+    "prompt_tokens_details": {
+     "cached_tokens": 0
+    },
+    "completion_tokens_details": {
+     "reasoning_tokens": 27
+    }
+   },
+   "finish_reason": "stop",
+   "request_bytes": 138
+  },
+  {
+   "subtype": "lch_api",
+   "purpose": "e01",
+   "attempt": 1,
+   "status": 200,
+   "request_id": "req_proxy_mxhli03d_7k3iqh",
+   "latency_s": 7.365,
+   "usage": {
+    "prompt_tokens": 91204,
+    "completion_tokens": 22,
+    "total_tokens": 91226,
+    "prompt_tokens_details": {
+     "cached_tokens": 0
+    },
+    "completion_tokens_details": {
+     "reasoning_tokens": 19
+    }
+   },
+   "finish_reason": "stop",
+   "request_bytes": 137710
+  },
+  {
+   "subtype": "lch_api",
+   "purpose": "e01",
+   "attempt": 1,
+   "status": 200,
+   "request_id": "req_proxy_mxhli5uj_e3nt9w",
+   "latency_s": 5.712,
+   "usage": {
+    "prompt_tokens": 101806,
+    "completion_tokens": 24,
+    "total_tokens": 101830,
+    "prompt_tokens_details": {
+     "cached_tokens": 0
+    },
+    "completion_tokens_details": {
+     "reasoning_tokens": 21
+    }
+   },
+   "finish_reason": "stop",
+   "request_bytes": 157976
+  },
+  {
+   "subtype": "lch_api",
+   "purpose": "e01",
+   "attempt": 1,
+   "status": 200,
+   "request_id": "req_proxy_mxhliaa4_otlolu",
+   "latency_s": 9.918,
+   "usage": {
+    "prompt_tokens": 109487,
+    "completion_tokens": 64,
+    "total_tokens": 109551,
+    "prompt_tokens_details": {
+     "cached_tokens": 0
+    },
+    "completion_tokens_details": {
+     "reasoning_tokens": 64
+    }
+   },
+   "finish_reason": "length",
+   "request_bytes": 178304
+  },
+  {
+   "subtype": "lch_api",
+   "purpose": "e01",
+   "attempt": 1,
+   "status": 200,
+   "request_id": "req_proxy_mxhlihyb_oisi8p",
+   "latency_s": 14.367,
+   "usage": {
+    "prompt_tokens": 122116,
+    "completion_tokens": 31,
+    "total_tokens": 122147,
+    "prompt_tokens_details": {
+     "cached_tokens": 0
+    },
+    "completion_tokens_details": {
+     "reasoning_tokens": 28
+    }
+   },
+   "finish_reason": "stop",
+   "request_bytes": 219038
+  },
+  {
+   "subtype": "lch_api",
+   "purpose": "e01",
+   "attempt": 1,
+   "status": 200,
+   "request_id": "req_proxy_mxhlit3s_i1tbgr",
+   "latency_s": 7.597,
+   "usage": {
+    "prompt_tokens": 82000,
+    "completion_tokens": 64,
+    "total_tokens": 82064,
+    "prompt_tokens_details": {
+     "cached_tokens": 0
+    },
+    "completion_tokens_details": {
+     "reasoning_tokens": 64
+    }
+   },
+   "finish_reason": "length",
+   "request_bytes": 124637
+  },
+  {
+   "subtype": "lch_api",
+   "purpose": "e01",
+   "attempt": 1,
+   "status": 200,
+   "request_id": "req_proxy_mxhliyzh_j5o8ck",
+   "latency_s": 9.117,
+   "usage": {
+    "prompt_tokens": 92236,
+    "completion_tokens": 50,
+    "total_tokens": 92286,
+    "prompt_tokens_details": {
+     "cached_tokens": 0
+    },
+    "completion_tokens_details": {
+     "reasoning_tokens": 47
+    }
+   },
+   "finish_reason": "stop",
+   "request_bytes": 142989
+  },
+  {
+   "subtype": "lch_api",
+   "purpose": "e01",
+   "attempt": 1,
+   "status": 200,
+   "request_id": "req_proxy_mxhlj61g_ig1hsw",
+   "latency_s": 11.184,
+   "usage": {
+    "prompt_tokens": 98542,
+    "completion_tokens": 4,
+    "total_tokens": 98546,
+    "prompt_tokens_details": {
+     "cached_tokens": 0
+    },
+    "completion_tokens_details": {
+     "reasoning_tokens": 1
+    }
+   },
+   "finish_reason": "stop",
+   "request_bytes": 161490
+  },
+  {
+   "subtype": "lch_api",
+   "purpose": "e01",
+   "attempt": 1,
+   "status": 200,
+   "request_id": "req_proxy_mxhljeoj_ne61bn",
+   "latency_s": 5.031,
+   "usage": {
+    "prompt_tokens": 110589,
+    "completion_tokens": 10,
+    "total_tokens": 110599,
+    "prompt_tokens_details": {
+     "cached_tokens": 0
+    },
+    "completion_tokens_details": {
+     "reasoning_tokens": 6
+    }
+   },
+   "finish_reason": "stop",
+   "request_bytes": 198188
+  }
+ ]
+}

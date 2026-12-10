@@ -27,7 +27,7 @@ class Config:
     reasoning_effort: str = "high"
     window_tokens: int = 4_000_000
     weights_budget_tokens: int = 3_000_000   # leaves >= 1M of the window for the conversation
-    chars_per_token_weights: float = 2.4     # calibrated in E0.1; converts the token budget to characters
+    chars_per_token_weights: float = 1.6     # E0.1: 1.62-1.64 chars/token at 4 s.f.; slightly conservative
     sig: int = 4
     group: int = 10
     result_cap_bytes: int = 65536

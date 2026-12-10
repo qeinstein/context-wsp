@@ -225,3 +225,4 @@ __marimo__/
 # Study-specific
 external/
 logs/build_*.log
+logs/*.log
