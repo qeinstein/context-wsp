@@ -27,10 +27,11 @@ network size, and why.
 
 ## 2. Why this is open
 
-- In the original WSP work, raw-weight reading without tools stopped at small networks (PPO policies of 17K weights,
-  a 172K Kinetix policy). Larger networks (a 1.48M-weight Go net, Qwen3.5-0.8B) went to a Python sandbox. The
-  write-up says small networks were used because their weights fit in the model's context. It never tests whether
-  the cutoff mattered.
+- In the original WSP write-up, the raw-reading example is a small game policy ("reads the 17,253 weights, with no
+  tools"), while the language-model edit (Qwen3.5-0.8B) is done "in a Python kernel". Raw reading was shown on small
+  networks and tools were used for large ones; whether the size cutoff mattered was not tested. (Checked against a
+  copy of the post's text on 10 Dec; the original host timed out. The 172K Kinetix and 1.48M Go figures from the
+  earlier draft could not be confirmed and are not used. WeightBench's GO-001 network has 1.48M weights, measured.)
 - WeightBench, the main public benchmark (42 tasks, 5 tracks), runs every agent through a CLI harness in a sandbox
   (Claude Code or Codex). Context length is not studied as a variable.
 - OpenWSP (152 tasks, 360M–1.7B models) drops the oldest turns when a conversation overflows the context window, and
@@ -405,21 +406,21 @@ Resolved 10 Dec (revision 4):
 Parts of the background came from an earlier chat that got at least one fact wrong (it gave Savant a 12M window).
 Before freezing sections 3 and 7, check by hand:
 
-- [ ] The three arXiv IDs in section 15 resolve to those exact papers (especially `2611.36676`).
+- [x] The three arXiv IDs in section 15 resolve to those exact papers (checked 10 Dec; OpenWSP is Moreira & Lumburovska; the critique is by N. S. Ahmed).
 - [x] Commit `8b6c717` exists on WeightBench and is the version we installed (HEAD of `main` on 10 Dec).
 - [x] Savant 1.4's request limit is 4M tokens (docs.subq.ai). Prices as in 4.1; no free-window end date is published.
 - [ ] Weight counts for each of the 23 CPU tasks, and for TR05-DEAD-002 at L1–5 and TR05-DEAD-001 at L0–4.
-- [ ] The weight counts quoted from the original WSP write-up in section 2.
+- [x] The weight counts quoted from the original WSP write-up in section 2 (only the verified 17,253 kept).
 
 ## 15. References
 
 - Takehi, Teoh, Zhang, Khattab. *Sparks of Weight-Space Programming: LLMs can natively read & write neural network
   weights.* MIT CSAIL blog, 2 Nov 2026.
 - Marasini, Khadka, Rahimi. *WeightBench: Evaluating Language Models as Weight-Space Programmers.* arXiv:2611.18553.
-- *How Much Weight Can Your LLM Bench? Benchmarking Weight-Space Programming on Open Language Models* (OpenWSP).
-  arXiv:2611.36676.
-- *Can an LLM Actually Reason and Program about Neural Network's Weights or is it just memorization on steroids?*
-  arXiv:2611.08070.
+- Moreira, Lumburovska. *How Much Weight Can Your LLM Bench? Benchmarking Weight-Space Programming on Open Language
+  Models* (OpenWSP). arXiv:2611.36676.
+- Ahmed. *Can an LLM Actually Reason and Program about Neural Network's Weights or is it just memorization on
+  steroids? Exploring "Weight-Space Programming"*. arXiv:2611.08070.
 - SubQ API docs: docs.subq.ai (Savant 1.4, 4M-token requests).
 
 ## 16. Revision log
@@ -445,7 +446,7 @@ Before freezing sections 3 and 7, check by hand:
   tasks history-only, Phase A at 3/2 samples, seed 1 at 1 sample); harness section rewritten as built (native tool
   calls, no weight diffs, ΔW pre-check, reasoning passed back); C7/C9 as offline single requests scored with
   WeightBench's evaluator; E2 levels 1–4 without a C9 line; E3's extra points only if histories exceed 128K;
-  precision ablation dropped.
+  precision ablation dropped. Section 2 reduced to the verified facts of the original write-up; references completed.
 
 ## 17. Write-up and contest submission
 
