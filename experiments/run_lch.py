@@ -125,7 +125,7 @@ def main() -> int:
     ap.add_argument("--samples", default="0")
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--level", type=int, default=None)
-    ap.add_argument("--jobs", type=int, default=3)
+    ap.add_argument("--jobs", type=int, default=1, help="parallel runs (keep 1 on a small-memory machine)")
     ap.add_argument("--max-turns", type=int, default=50)
     ap.add_argument("--dry-run", action="store_true")
     a = ap.parse_args()

@@ -221,14 +221,16 @@ def e02_recall(lengths: list[int], seed: int, jobs: int, chars_per_token: float)
         print(f"target={target} batch={b} acc={acc:.2f} tokens={rec.get('prompt_tokens')} "
               f"latency={rec.get('latency_s', 0):.0f}s {rec.get('error', '')}", flush=True)
 
-    tasks = []
+    # One length at a time, freed before the next (low-memory machine); batches of a length may run concurrently.
     for target in lengths:
+        if all((target, b) in done for b in range(7)):
+            continue
         data = build_recall_set(target, seed, chars_per_token)
         qs = data["questions"]
         batches = [qs[i:i + 10] for i in range(0, 50, 10)] + [qs[50:60], qs[60:70]]
-        tasks += [(target, data, b, batch) for b, batch in enumerate(batches)]
-    with ThreadPoolExecutor(max_workers=jobs) as pool:
-        list(pool.map(lambda t: run_batch(*t), tasks))
+        with ThreadPoolExecutor(max_workers=jobs) as pool:
+            list(pool.map(lambda t: run_batch(target, data, *t), enumerate(batches)))
+        del data, qs, batches
 
 
 def main() -> int:
@@ -236,7 +238,7 @@ def main() -> int:
     ap.add_argument("what", choices=["tokens", "recall"])
     ap.add_argument("--lengths", default="50000,250000,1000000,3000000")
     ap.add_argument("--seed", type=int, default=0)
-    ap.add_argument("--jobs", type=int, default=3)
+    ap.add_argument("--jobs", type=int, default=1)
     ap.add_argument("--chars-per-token", type=float, default=CHARS_PER_TOKEN_EST)
     a = ap.parse_args()
     if a.what == "tokens":
