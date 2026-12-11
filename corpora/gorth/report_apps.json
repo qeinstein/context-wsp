@@ -1,0 +1,14 @@
+{
+ "lang": "gorth",
+ "candidates": 8899,
+ "kept": 7233,
+ "drops": {
+  "python solution fails its tests": 1376,
+  "unsupported": 225,
+  "trace failed": 28,
+  "reparse": 35,
+  "round trip": 2
+ },
+ "chars_source": 2858726,
+ "corpus_chars_before": 287829
+}

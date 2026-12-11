@@ -1,0 +1,7 @@
+{"task_id": 180, "split": "test", "drop": "python tests fail or time out"}
+{"task_id": 240, "split": "test", "drop": "unsupported: store Subscript"}
+{"task_id": 256, "split": "test", "drop": "unsupported: for-else"}
+{"task_id": 407, "split": "test", "drop": "unsupported: store Subscript"}
+{"task_id": 493, "split": "test", "drop": "python tests fail or time out"}
+{"task_id": 688, "split": "train", "drop": "round trip: {\"results\": [\"NameError: name 'complex' is not defined\", \"NameError: name 'complex' is not defined\", \"NameError: name 'complex' is not defined\"]}", "source": "kog ⇐\n⟪ len_complex a b ⟫ ⟦\n  a b complex↑2 →cn\n  cn vuaru↑1 →length\n  length ⏎\n⟧ ≝\n", "back": "import cmath\n\ndef len_complex(a, b):\n    cn = complex(a, b)\n    length = abs(cn)\n    return length"}
+{"task_id": 780, "split": "train", "drop": "unsupported: nested or indexed tuple target"}

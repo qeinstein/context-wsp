@@ -1,0 +1,58 @@
+{
+ "vesh": {
+  "needs a word absent from 1/16": {
+   "tasks": 10,
+   "passed": {
+    "zero": "0/30",
+    "rag": "17/30",
+    "full-S": "14/30",
+    "full-M": "14/30",
+    "full-H": "14/30",
+    "full-L": "14/30",
+    "full-2x": "16/30",
+    "full-max": "14/30"
+   }
+  },
+  "every word appears in 1/16": {
+   "tasks": 30,
+   "passed": {
+    "zero": "0/90",
+    "rag": "71/90",
+    "full-S": "69/90",
+    "full-M": "77/90",
+    "full-H": "73/90",
+    "full-L": "74/90",
+    "full-2x": "70/90",
+    "full-max": "66/90"
+   }
+  }
+ },
+ "gorth": {
+  "needs a word absent from 1/16": {
+   "tasks": 13,
+   "passed": {
+    "zero": "0/39",
+    "rag": "29/39",
+    "full-S": "23/39",
+    "full-M": "26/39",
+    "full-H": "21/39",
+    "full-L": "27/39",
+    "full-2x": "24/39",
+    "full-max": "10/39"
+   }
+  },
+  "every word appears in 1/16": {
+   "tasks": 27,
+   "passed": {
+    "zero": "0/81",
+    "rag": "67/81",
+    "full-S": "66/81",
+    "full-M": "61/81",
+    "full-H": "65/81",
+    "full-L": "65/81",
+    "full-2x": "61/81",
+    "full-max": "56/81"
+   }
+  }
+ }
+}

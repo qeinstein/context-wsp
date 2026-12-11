@@ -1,0 +1,18 @@
+{
+ "lang": "vesh",
+ "mbpp_in_subset": 939,
+ "kept": 912,
+ "chars": 344826,
+ "drops": {
+  "unsupported: augmented shift": 10,
+  "round trip: {\"results\"": 3,
+  "unsupported: range with a non-constant step": 3,
+  "unsupported: slice with a non-constant step": 3,
+  "unsupported: reversed slice with bounds": 2,
+  "python tests fail or time out": 2,
+  "reparse: line 2": 1,
+  "unsupported: for-else": 1,
+  "reparse: line 9": 1,
+  "unsupported: negative literal": 1
+ }
+}

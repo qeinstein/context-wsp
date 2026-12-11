@@ -1,0 +1,27 @@
+{"task_id": 11, "split": "test", "drop": "round trip: {\"results\": [null, \"assert\", \"assert\"]}", "source": "rune remove_Occ ⟨s ; ch⟩\n  ach i ov (0 ⇢ naetlik!(s) + 1) ::\n    ish s⟨i ~ 1⟩ = ch ::\n      s⟨1 ‥ i⟩ ~ s⟨i ~ 1 ~ 1 ‥⟩ => s\n      snap\n    hsi\n  hca\n  ach i ov (naetlik!(s) + 1 ⇢ 0 by +1) ::\n    ish s⟨i ~ 1⟩ = ch ::\n      s⟨1 ‥ i⟩ ~ s⟨i ~ 1 ~ 1 ‥⟩ => s\n      snap\n    hsi\n  hca\n  pal s\nenur\n", "back": "def remove_Occ(s, ch):\n    for i in __xl_range(0, len(s) - 1):\n        if __xl_get(s, i + 1) == ch:\n            s = __xl_slice(s, 1, i, None) + __xl_slice(s, i + 1 + 1, None, None)\n            break\n    for i in __xl_range(len(s) - 1, 0, -1):\n        if __xl_get(s, i + 1) == ch:\n            s = __xl_slice(s, 1, i, None) + __xl_slice(s, i + 1 + 1, None, None)\n            break\n    return s"}
+{"task_id": 21, "split": "test", "drop": "unsupported: range with a non-constant step"}
+{"task_id": 32, "split": "test", "drop": "unsupported: augmented shift"}
+{"task_id": 48, "split": "test", "drop": "unsupported: augmented shift"}
+{"task_id": 141, "split": "test", "drop": "unsupported: reversed slice with bounds"}
+{"task_id": 155, "split": "test", "drop": "unsupported: augmented shift"}
+{"task_id": 167, "split": "test", "drop": "unsupported: augmented shift"}
+{"task_id": 180, "split": "test", "drop": "python tests fail or time out"}
+{"task_id": 203, "split": "test", "drop": "unsupported: augmented shift"}
+{"task_id": 224, "split": "test", "drop": "unsupported: augmented shift"}
+{"task_id": 235, "split": "test", "drop": "unsupported: augmented shift"}
+{"task_id": 240, "split": "test", "drop": "reparse: line 2: cannot assign to this expression", "source": "rune replace_list ⟨list1 ; list2⟩\n  list2 => list1⟨0 ‥⟩\n  list1 => replace_list\n  pal replace_list\nenur\n"}
+{"task_id": 256, "split": "test", "drop": "unsupported: for-else"}
+{"task_id": 265, "split": "test", "drop": "unsupported: slice with a non-constant step"}
+{"task_id": 311, "split": "test", "drop": "unsupported: augmented shift"}
+{"task_id": 374, "split": "test", "drop": "round trip: {\"results\": [\"assert\", \"assert\", \"assert\"]}", "source": "rune permute_string ⟨str⟩\n  ish naetlik!(str) = 0 ::\n    pal [«»]\n  hsi\n  permute_string!(str⟨2 ‥ naetlik!(str)⟩) => prev_list\n  [] => next_list\n  ach i ov (0 ⇢ naetlik!(prev_list) + 1) ::\n    ach j ov (0 ⇢ naetlik!(str) + 1) ::\n      prev_list⟨i ~ 1⟩⟨1 ‥ j⟩ ~ str⟨1⟩ ~ prev_list⟨i ~ 1⟩⟨j ~ 1 ‥ naetlik!(str) + 1⟩ => new_str\n      ish new_str nai ov next_list ::\n        next_list::forsum!(new_str)\n      hsi\n    hca\n  hca\n  pal next_list\nenur\n", "back": "def permute_string(str):\n    if len(str) == 0:\n        return ['']\n    prev_list = permute_string(__xl_slice(str, 2, len(str), None))\n    next_list = []\n    for i in __xl_range(0, len(prev_list) - 1):\n        for j in __xl_range(0, len(str) - 1):\n            new_str = __xl_slice(__xl_get(prev_list, i + 1), 1, j, None) + __xl_get(str, 1) + __xl_slice(__xl_get(prev_list, i + 1), j + 1, len(str) - 1, None)\n            if new_str not in next_list:\n                next_list.append(new_str)\n    return next_list"}
+{"task_id": 383, "split": "test", "drop": "unsupported: augmented shift"}
+{"task_id": 407, "split": "test", "drop": "reparse: line 9: cannot assign to this expression", "source": "rune rearrange_bigger ⟨n⟩\n  nos!(maenfae!(n)) => nums\n  ach i ov (naetlik!(nums) + 2 ⇢ 0 by +1) ::\n    ish nums⟨i ~ 1⟩ > nums⟨i ~ 1 ~ 1⟩ ::\n      nums⟨i ~ 1 ‥⟩ => z\n      faenfivit!(sak!(z ; (\\x -> x < z⟨1⟩))) => y\n      z::kimpaer!(y)\n      z::gesrou!()\n      [y] ~ z => nums⟨i ~ 1 ‥⟩\n      pal zosym!(«»::hafous!(nums))\n    hsi\n  hca\n  pal nej\nenur\n"}
+{"task_id": 493, "split": "test", "drop": "python tests fail or time out"}
+{"task_id": 536, "split": "validation", "drop": "unsupported: slice with a non-constant step"}
+{"task_id": 644, "split": "train", "drop": "unsupported: reversed slice with bounds"}
+{"task_id": 688, "split": "train", "drop": "round trip: {\"results\": [\"NameError: name 'complex' is not defined\", \"NameError: name 'complex' is not defined\", \"NameError: name 'complex' is not defined\"]}", "source": "bring mouder\nrune len_complex ⟨a ; b⟩\n  complex!(b ; a) => cn\n  bytmam!(cn) => length\n  pal length\nenur\n", "back": "import cmath\n\ndef len_complex(a, b):\n    cn = complex(a, b)\n    length = abs(cn)\n    return length"}
+{"task_id": 707, "split": "train", "drop": "unsupported: augmented shift"}
+{"task_id": 776, "split": "train", "drop": "unsupported: negative literal"}
+{"task_id": 849, "split": "train", "drop": "unsupported: range with a non-constant step"}
+{"task_id": 907, "split": "train", "drop": "unsupported: slice with a non-constant step"}
+{"task_id": 921, "split": "train", "drop": "unsupported: range with a non-constant step"}

@@ -1,0 +1,57 @@
+{
+ "answers": {
+  "full-S": {
+   "answers": 120,
+   "passed": 89,
+   "syntax_failures": 9,
+   "contain_return": 115
+  },
+  "full-M": {
+   "answers": 120,
+   "passed": 87,
+   "syntax_failures": 10,
+   "contain_return": 114
+  },
+  "full-H": {
+   "answers": 120,
+   "passed": 86,
+   "syntax_failures": 15,
+   "contain_return": 115
+  },
+  "full-L": {
+   "answers": 120,
+   "passed": 92,
+   "syntax_failures": 10,
+   "contain_return": 117
+  },
+  "full-2x": {
+   "answers": 120,
+   "passed": 85,
+   "syntax_failures": 19,
+   "contain_return": 109
+  },
+  "full-max": {
+   "answers": 120,
+   "passed": 66,
+   "syntax_failures": 36,
+   "contain_return": 92
+  }
+ },
+ "corpus": {
+  "corpus": {
+   "programs": 932,
+   "characters": 156169,
+   "contain_return": 932
+  },
+  "extra": {
+   "programs": 905,
+   "characters": 131660,
+   "contain_return": 905
+  },
+  "apps": {
+   "programs": 7233,
+   "characters": 2858726,
+   "contain_return": 952
+  }
+ }
+}

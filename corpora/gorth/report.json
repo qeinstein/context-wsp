@@ -1,0 +1,13 @@
+{
+ "lang": "gorth",
+ "mbpp_in_subset": 939,
+ "kept": 932,
+ "chars": 304587,
+ "drops": {
+  "python tests fail or time out": 2,
+  "unsupported: store Subscript": 2,
+  "unsupported: for-else": 1,
+  "round trip: {\"results\"": 1,
+  "unsupported: nested or indexed tuple target": 1
+ }
+}
