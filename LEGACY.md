@@ -160,6 +160,14 @@ asking for only 5 operations gave 0, 0 and 1 of 5. To find out why, the sweep ke
 the prompt and only adds more of the surrounding codebase:
 
 <!--SWEEP-->
+| Context | Prompt tokens | Systems | Ops correct | 95% CI |
+|---|---|---|---|---|
+| only the 60 pieces (`oracle`) | 21K | 2 | 100% | 100%–100% |
+| pieces + 1/16 of the codebase | 150K | 5 | 98% | 94%–100% |
+| pieces + 1/4 | 554K | 5 | 95% | 90%–99% |
+| pieces + 1/2 | 1.1M | 4 | 52% | 18%–77% |
+| the whole 2.2M-token codebase | 2.2M | 2 | 18% | 3%–33% |
+<!--/SWEEP-->
 
 Up to about half a million tokens, Savant finds and uses 60 scattered facts almost perfectly. Past a million it
 loses most of them. So the main grid uses a codebase of 571K tokens: large enough that no retriever with a
