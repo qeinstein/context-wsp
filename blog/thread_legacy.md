@@ -52,7 +52,7 @@ Even half the codebase in one request (277K tokens) gets only 11%. The task need
 
 The honest limit: I first built this at 2.2M tokens and full context lost to retrieval.
 
-Keeping all 60 pieces in the prompt and growing only the code around them: 98% at 150K, 95% at 554K, 52% at 1.1M, 18% at 2.2M. So I ran the main test at 571K.
+Keeping all 60 pieces in the prompt and growing only the code around them: 98% at 150K, 90% at 556K, 41% at 1.1M, 15% at 2.2M. So I ran the main test at 571K.
 
 ---
 

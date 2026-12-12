@@ -148,7 +148,7 @@ def length_figure(sweep: list[tuple[str, int, float, float, float]], path: Path,
     ax.plot([], [], color=T["main"], lw=2, marker="o", ms=7, label="sweep: 2.2M build, 1 run per system")
     if grid is not None:                                    # the main grid's whole-codebase result, for comparison
         gx, gm, glo, ghi = grid
-        ax.errorbar(gx, gm, yerr=[[gm - glo], [ghi - gm]], color=T["rag"], marker="s", ms=7, mec=T["surface"],
+        ax.errorbar(gx, gm, yerr=[[gm - glo], [ghi - gm]], color=T["ink"], marker="s", ms=7, mec=T["surface"],
                     capsize=3, lw=1, zorder=4, ls="none", label="main grid: whole 571K codebase, 3 runs per system")
         ax.annotate(f"{gm:.0%}", (gx, gm), textcoords="offset points", xytext=(14, -4), ha="left", fontsize=9,
                     color=T["ink"])
@@ -157,7 +157,7 @@ def length_figure(sweep: list[tuple[str, int, float, float, float]], path: Path,
         tx.set_color(T["ink"])
     ax.set_xscale("log")
     ax.set_xticks(xs)
-    ax.set_xticklabels([f"{x / 1e6:.1f}M" if x >= 1e6 else f"{x // 1000}K" for x in xs])
+    ax.set_xticklabels([f"{x / 1e6:.1f}M" if x >= 1e6 else f"{round(x / 1000)}K" for x in xs])
     ax.set_ylim(0, 1.1)
     ax.set_xlabel("prompt tokens (all 60 pieces always present; only the surrounding code grows)", color=T["ink2"])
     ax.set_ylabel("operations reimplemented exactly", color=T["ink2"])

@@ -30,8 +30,8 @@ plus a length sweep on a 2.2M-token build.
    So the task itself is solvable from the code alone; what is hard is finding the pieces.
 4. **The cost of length is real.** The same 60 pieces inside the whole 571K-token codebase give 68%, not 100%.
    Deeper rules suffer most: 90% of level-0 rules are right, but 51% of level-4 rules, which chain seven files.
-   On a 2.2M-token build, with every piece always present, exact recall falls from 95–98% at 150K–554K tokens to
-   52% at 1.1M and 18% at 2.2M (see [Length](#how-far-it-holds)). For this task, Savant's useful range is the
+   On a 2.2M-token build, with every piece always present, exact recall is 98% at 150K tokens and 90% at 556K, then
+   falls to 41% at 1.1M and 15% at 2.2M (see [Length](#how-far-it-holds)). For this task, Savant's useful range is the
    high hundreds of thousands of tokens, not millions.
 
 ## The task
@@ -162,18 +162,20 @@ the prompt and only adds more of the surrounding codebase:
 <!--SWEEP-->
 | Context | Prompt tokens | Systems | Ops correct | 95% CI |
 |---|---|---|---|---|
-| only the 60 pieces (`oracle`) | 21K | 2 | 100% | 100%–100% |
+| only the 60 pieces (`oracle`) | 22K | 2 | 100% | 100%–100% |
 | pieces + 1/16 of the codebase | 150K | 5 | 98% | 94%–100% |
-| pieces + 1/4 | 554K | 5 | 95% | 90%–99% |
-| pieces + 1/2 | 1.1M | 4 | 52% | 18%–77% |
-| the whole 2.2M-token codebase | 2.2M | 2 | 18% | 3%–33% |
+| pieces + 1/4 | 556K | 10 | 90% | 82%–96% |
+| pieces + 1/2 | 1.1M | 10 | 41% | 19%–62% |
+| the whole 2.2M-token codebase | 2.2M | 10 | 15% | 6%–24% |
 <!--/SWEEP-->
 
-Up to about half a million tokens, Savant finds and uses 60 scattered facts almost perfectly. Past a million it
+Up to about half a million tokens, Savant finds and uses 60 scattered facts well (90% or more of operations right).
+Past a million it
 loses most of them. So the main grid uses a codebase of 571K tokens: large enough that no retriever with a
 quarter of it can collect the pieces, and inside the range where Savant's recall is reliable. The sweep was run
 with one sample per system; the main grid's whole-codebase point (571K tokens, 3 samples, 68%) sits below the
-sweep's 554K point, so the sweep is likely somewhat optimistic.
+sweep's 556K point (90%), so the sweep is likely somewhat optimistic. Of the 10 runs at 1.1M tokens, 4 scored zero
+(3 wrote no answer, 1 a syntax error); at 2.2M, 5 of 10 scored at most 1 operation.
 
 ## What this does and does not show
 
