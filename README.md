@@ -7,6 +7,11 @@ files do as well?
 
 The model is **SubQ Savant 1.4** (`subq-savant-1.4`), used through its API in one request per task.
 
+> **Second experiment: [Legacy migration](LEGACY.md).** This experiment found that MBPP-sized tasks do not need
+> the whole codebase. The follow-up builds a task that does: rebuild a system whose pieces are scattered across a
+> 571K-token Vesh codebase. The whole codebase in one request gets 68% of operations exactly right; BM25
+> retrieval gets 20% and a multi-hop retriever 38%.
+
 ![The context ladder](figures/ladder.png)
 
 ## Findings in brief
@@ -218,7 +223,8 @@ at `full-L`, Gorth 23/39 and 27/39. The model mostly copes by guessing or by wri
   programs with no documentation, and that Savant keeps doing so with up to 2.2M tokens of code in one request.
 - It does not show that the whole codebase is needed. For MBPP-sized tasks a 13K-token sample, or retrieval, is
   enough. A task that needs facts spread across a whole codebase (the definition of a rarely used construct, a
-  convention visible only in aggregate) would be the next experiment; MBPP-level tasks do not need it.
+  convention visible only in aggregate) is the next experiment, [Legacy migration](LEGACY.md); MBPP-level tasks do
+  not need it.
 - Blood is not a clean unseen language for Savant: it already solves 79% of the tasks without context.
 
 ## Layout
@@ -235,5 +241,6 @@ at `full-L`, Gorth 23/39 and 27/39. The model mostly copes by guessing or by wri
 | `analysis/figures.py` | The figures in `figures/` |
 | `analysis/rare_words.py`, `analysis/top_rung.py` | The two exploratory analyses |
 | `blog/thread.md` | Draft announcement thread |
+| `LEGACY.md`, `xenolang/legacy.py`, `analysis/legacy_*.py` | The second experiment (see [LEGACY.md](LEGACY.md#layout)) |
 | `xenolang/api.py` | The SubQ API client (standard library only) |
 | `results/<lang>.jsonl` | Every request's record and reply |

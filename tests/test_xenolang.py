@@ -225,3 +225,32 @@ def test_stdio_runner_feeds_input_and_captures_output():
     res = run_stdio("n = int(input())\nprint(n * 2)\nexit()\nprint('never')\n", ["21\n", "4\n"])
     assert [r["out"] for r in res] == ["42\n", "8\n"] and all(r["err"] is None for r in res)
     assert run_stdio("open('x')\n", ["\n"])[0]["err"] == "NameError"
+
+
+# ------------------------------------------------------------------------------------------------ legacy migration
+
+def test_legacy_reference_scores_full_and_corruption_is_caught():
+    from xenolang import legacy as L
+    if not (L.OUT / "systems.json").exists():
+        pytest.skip("run `python -m xenolang.legacy build` first")
+    _, systems = L.load_built()
+    _, vocab = experiment.load("vesh")
+    s = systems[0]
+    ref = "".join(p["vesh"] for p in sorted(s["pieces"], key=lambda p: p["file"]))   # the project's own code, in order
+    assert L.score(ref, s, vocab)["ops_correct"] == L.N_OPS
+    stale = "".join(p["vesh"] for p in sorted(s["pieces"], key=lambda p: p["file"]) if p["kind"] != "patch")
+    assert L.score(stale, s, vocab)["ops_correct"] < L.N_OPS         # missing a patch gives wrong answers
+    assert L.score("rune nothing ⟨⟩\n  pal 0\nenur\n", s, vocab)["ops_correct"] == 0
+
+
+def test_legacy_contexts_are_nested_and_oracle_is_complete():
+    from xenolang import legacy as L
+    if not (L.OUT / "files.json").exists():
+        pytest.skip("run `python -m xenolang.legacy build` first")
+    files, systems = L.load_built()
+    s = systems[0]
+    small, big = L.context("full-S", s, files), L.context("full-M", s, files)
+    assert big[:len(small)] == small
+    joined = "\n".join(L.context("oracle", s, files))
+    assert all(p["vesh"].rstrip() in joined for p in s["pieces"])
+    assert sum(map(len, L.context("rag-iter", s, files))) <= L.RAG_CHARS

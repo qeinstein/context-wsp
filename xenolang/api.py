@@ -85,6 +85,7 @@ class SubQClient:
     backoff_cap_s: float = 120.0
     rate_limit_wait_s: float = 1200.0     # total sleep on 429s per request before giving up
     transient_wait_s: float = 1800.0      # total sleep on network errors / cut streams per request
+    max_stream_s: float = 3600.0          # wall-clock cap on one streamed response (survives system sleep)
     on_event: Callable[[dict], None] | None = None
     usage: Usage = field(default_factory=Usage)
     sleep: Callable[[float], None] = time.sleep
@@ -105,7 +106,7 @@ class SubQClient:
         try:
             with open_(req, timeout=self.timeout_s) as resp:
                 if self.stream and resp.status == 200:
-                    return resp.status, dict(resp.headers), json.dumps(assemble_stream(_lines(resp)))
+                    return resp.status, dict(resp.headers), json.dumps(assemble_stream(_lines(resp, time.time() + self.max_stream_s)))
                 return resp.status, dict(resp.headers), resp.read().decode("utf-8")
         except urllib.error.HTTPError as e:
             return e.code, dict(e.headers or {}), e.read().decode("utf-8", errors="replace")
@@ -192,9 +193,12 @@ class IncompleteStream(Exception):
     """The stream ended (or broke) before ``data: [DONE]``."""
 
 
-def _lines(resp) -> Iterator[str]:
+def _lines(resp, deadline: float = float("inf")) -> Iterator[str]:
+    """SSE lines; a stream still open past ``deadline`` (wall clock, so time asleep counts) is treated as cut."""
     try:
         for raw in resp:
+            if time.time() > deadline:
+                raise IncompleteStream("stream exceeded its wall-clock limit")
             yield raw.decode("utf-8", errors="replace") if isinstance(raw, bytes) else raw
     except (urllib.error.URLError, TimeoutError, ConnectionError, OSError, ValueError) as e:
         raise IncompleteStream(f"{type(e).__name__}: {e}") from e
