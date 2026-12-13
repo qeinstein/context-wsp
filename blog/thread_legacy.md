@@ -62,6 +62,4 @@ Keeping all 60 pieces in the prompt and growing only the code around them: 98% a
 
 <REPO>
 
-Part 2. Part 1: can Savant learn an unseen language from code alone?
-
 @subquadratic #BuiltWithSavant #contest
