@@ -11,6 +11,29 @@ Those tasks are local. This one is built so that it is not. The model is **SubQ 
 
 ![Results](figures/legacy.png)
 
+## In short
+
+*An entry for Subquadratic's [ContextMax](https://subq.ai/contextmax) contest (#BuiltWithSavant).*
+
+I hid 10 small programs inside a large codebase (571K tokens) written in Vesh, a language I made up, so no model
+has seen it. Vesh is built to confuse: `+` subtracts, `<` means "greater than", and arguments go in reverse. Each
+hidden program is split into 60 small pieces, and every piece sits in a different random file. Nothing has a
+meaningful name, and some values are changed later in another file, where the later value is the one that counts.
+Getting one rule right can take 7 pieces from 7 places, none of them mentioned in the question.
+
+Then I asked Savant to rebuild each program, in one request.
+
+- **Reading the whole codebase at once: 68% of operations exactly right.** The better of two search approaches got
+  38%; plain keyword search got 20%. Reading everything won on 9 of 10 programs.
+- **Search falls short because it cannot collect the pieces.** Savant got right almost exactly what search found,
+  and nothing more. Given just the 60 right files, it scored 100%.
+- **Even half the codebase in one request got only 11%.** The task needs all of it at once.
+- **Where it stops working:** with every piece kept in and only more code added around them, Savant gets 98% at
+  150K tokens, 90% at 556K, 41% at 1.1M and 15% at 2.2M. The sweet spot is around half a million tokens.
+
+Everything is here: the code, the made-up language, every answer Savant gave, and how each one was scored. The
+details follow.
+
 ## Findings in brief
 
 Ten systems, 3 samples each, 8 conditions: 240 scored requests on the main grid (`results/legacy_500k.jsonl`),
