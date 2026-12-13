@@ -227,3 +227,4 @@ external/
 scratch/
 logs/
 data/apps_train.jsonl
+drafts/

@@ -1,246 +1,209 @@
-# Xenolang: learning a programming language nobody has seen, from its codebase alone
+# Legacy migration: a task that needs the whole codebase in one request
 
-**Question.** Give a model a large codebase written in a programming language it has never seen. There is no
-documentation, no specification, and no explanation anywhere. Can it learn the language well enough to write new,
-correct programs in it? And does that need the whole codebase in one context, or would retrieval of the relevant
-files do as well?
+**Question.** A system's logic is scattered across a large codebase written in a language the model has never seen.
+The pieces have random names that never appear in the task. Some of the values are overwritten later, in another
+file. Can the model rebuild the system exactly? And can a short-context model with retrieval do the same?
 
-The model is **SubQ Savant 1.4** (`subq-savant-1.4`), used through its API in one request per task.
+It builds on an earlier experiment, [Xenolang](docs/xenolang.md), which found that a model learns the unseen
+language Vesh from about 13K tokens of its code, and that for MBPP-sized tasks the whole codebase does no better than retrieval.
+Those tasks are local. This one is built so that it is not. The model is **SubQ Savant 1.4**
+(`subq-savant-1.4`), one request per task.
 
-> **Second experiment: [Legacy migration](LEGACY.md).** This experiment found that MBPP-sized tasks do not need
-> the whole codebase. The follow-up builds a task that does: rebuild a system whose pieces are scattered across a
-> 571K-token Vesh codebase. The whole codebase in one request gets 68% of operations exactly right; BM25
-> retrieval gets 20% and a multi-hop retriever 38%.
-
-![The context ladder](figures/ladder.png)
+![Results](figures/legacy.png)
 
 ## Findings in brief
 
-Three languages, 70 distinct tasks (110 task–language pairs), 3 samples each, up to 10 context conditions, from no
-code to more than 2M tokens in a single request: 3,210 scored requests.
+Ten systems, 3 samples each, 8 conditions: 240 scored requests on the main grid (`results/legacy_500k.jsonl`),
+plus a length sweep on a 2.2M-token build.
 
-1. **Savant learns a language from its code alone.** With no code it solves 0% of tasks in Vesh and Gorth. With
-   a random 1/16 of the codebase (about 13K tokens) it solves 69% in Vesh and 74% in Gorth (67% and 73% with the
-   hidden tests added). Each answer must be written only in the language's own made-up vocabulary.
-2. **Past that point, more code does not help on these tasks.** From 1/16 to the whole corpus (about 200K tokens)
-   to twice that, the pass rate stays flat within noise. The whole codebase does no better than BM25 retrieval of
-   the same small size (pooled difference −1.5 points, p = 0.63). This is the pre-registered comparison, and the
-   answer is no.
-3. **At 2M+ tokens in one request Savant still works, but it is worse.** Vesh scores 67% at 2.2M tokens, Blood
-   80% at 2.0M, and Gorth 55% at 2.1M. Pooled against the 200K rung that is −10.9 points (p = 0.0002), driven by
-   Gorth. Most of the top rung is stdin scripts whose style the model drifts towards: it drops the explicit return,
-   and its syntax errors triple. So the drop is partly a change in what the extra code contains, not only its
-   length (see [Results](#results)).
-4. **Blood, the real 2026 language, is mostly known already.** Savant scores 79% with no code at all. Context
-   moves it by a few points at most.
+1. **The whole codebase in one request beats retrieval by a wide margin.** With all 571K tokens, Savant rebuilds
+   **68%** of the operations exactly. BM25 retrieval gets 20%, and a stronger multi-hop retriever that follows
+   identifiers from file to file gets 38%. Full context is ahead of the multi-hop retriever on 9 of 10 systems
+   (+30 points, p = 0.008) and ahead of BM25 on all 10 (+48 points, p = 0.002).
+2. **Retrieval loses because the pieces are not there, not because the model reads badly.** Both retrievers score
+   exactly at their ceilings (the share of operations whose every piece they retrieved): 20% vs 20%, and 38% vs
+   37%. Savant uses everything it is given. A retriever with a quarter of the codebase simply cannot collect the
+   chains of a rule, its helpers, their constants and the later patches. Even half the codebase in one request
+   (277K tokens) gets 11%, under its ceiling of 20%.
+3. **Savant learns the language and does the bookkeeping at the same time.** Vesh's operators lie, and every name is
+   an alien word. With perfect retrieval (only the 60 relevant files) Savant scores **100%**: 896 of 900 operations over 30 runs.
+   So the task itself is solvable from the code alone; what is hard is finding the pieces.
+4. **The cost of length is real.** The same 60 pieces inside the whole 571K-token codebase give 68%, not 100%.
+   Deeper rules suffer most: 90% of level-0 rules are right, but 51% of level-4 rules, which chain seven files.
+   On a 2.2M-token build, with every piece always present, exact recall is 98% at 150K tokens and 90% at 556K, then
+   falls to 41% at 1.1M and 15% at 2.2M (see [Length](#how-far-it-holds)). For this task, Savant's useful range is the
+   high hundreds of thousands of tokens, not millions.
 
-We pre-registered the claim "long context helps if `full-L` beats `rag`". It does not, and we report it that way.
+## The task
 
-## The languages
+The codebase is the Vesh corpus from the first experiment (MBPP, then CRUXEval and HumanEval, then APPS programs,
+all translated to Vesh), cut to 2,331 files and about **571K tokens**. Ten made-up systems (`tariff`, `ledger`,
+`payroll`, `freight`, `rebate`, `quota`, `billing`, `routing`, `audit`, `escrow`) are hidden inside it. Each system
+has 60 pieces, and each piece is inserted into a different, randomly chosen file:
 
-Two of the three languages are generated here, so that no model has seen them in training. Their rules exist only
-implicitly in the code.
+- **1 dispatch function**, `<system>_dispatch(op, x)`, which maps operation codes 1–30 to 30 rule functions;
+- **30 rules**, each a few lines of arithmetic and branches;
+- **10 helpers** called by the rules (5 of them read a constant);
+- **14 module-level constants**, with random values;
+- **5 patches**: a later reassignment of a constant that is used. The later value is the one that counts.
 
-- **Vesh.** An infix language whose familiar symbols mean something else.
-  - `~` adds, `+` subtracts, and a prefix `+` negates.
-  - `-` is the remainder, `/` floor-divides and `//` divides.
-  - `<` means *greater than*, and `>` means *less than*.
-  - Sequences are indexed from 1, and index 0 is the last element.
-  - Slices and ranges include their end.
-  - Call arguments are written in reverse order.
-  - Every builtin, method, module and named argument is a made-up word.
-  - Example: `bytmam!(b + a)` is `abs(b - a)`.
-- **Gorth.** A postfix stack language written with glyphs.
-  - Right operands are pushed first, so `b a ⊖` is `a - b`.
-  - Calls carry their arity (`x y f↑2`).
-  - Control flow uses quotations (`c ⟦ … ⟧ ⟦ … ⟧ ⇔`, `xs ⟦ →x … ⟧ ∀`).
-  - Comprehensions are built from filter, map and flat-map combinators.
-  - It has its own made-up vocabulary.
-- **Blood** (third language). A real systems language: [jkindrix/blood](https://github.com/jkindrix/blood),
-  created January 2026 and licensed Apache-2.0/MIT. It has algebraic effects, multiple dispatch and generational
-  references. Programs are checked by compiling and running them with Blood's own compiler.
+The rules come in five dependency levels, six rules each. A level-0 rule needs only its own file. A level-4 rule
+needs the rule, two helpers that each read a constant, and a constant of its own: up to seven files, any of which
+may be anywhere in the codebase. All names are random alien words, and all numbers are random, so nothing can be
+guessed. The ground truth is the system's Python source executed in codebase order. The build checks that the Vesh
+version gives exactly the same outputs.
 
-**Corpora.** The generated languages' corpora are MBPP ([google-research/mbpp](https://github.com/google-research/google-research/tree/master/mbpp),
-CC-BY-4.0), translated into each language. MBPP is about 1,000 small Python problems, each with a solution and
-three tests.
+The task gives the model the dispatch function. It must write, in Vesh, a **self-contained** `<system>_dispatch`
+that returns exactly what the project's function returns for every operation code. The answer runs on its own, so
+every rule, helper and constant must be copied in with its final value. Each operation is scored on 3 inputs; the
+score is the number of the 30 operations that pass all 3. Answers are also checked to use only Vesh's own names.
 
-A translated program is kept only if its round trip still works: Python → the language → back through the
-language's own parser → executed with the language's runtime. It must pass its tests. That keeps 912 programs in
-Vesh (about 200K tokens) and 932 in Gorth.
+Here is what one operation takes: operation 22 of `tariff`, a level-3 rule. The pieces are in six files, here
+listed with how far into the codebase each one sits. The Vesh operators lie (`+` subtracts, `~` adds, `<` means
+greater-than, `>` means less-than, `#` multiplies, `x => t` assigns `x` to `t`). There is no documentation; the
+model has to work this out from the code around it.
 
-## Pre-registered design
+```
+25%  rune meilkouk_zain ⟨x⟩                 the rule
+       rumnous_nous!(x) => t
+       ish t < FAIRKOUK_SORLE ::
+         pal t + 16
+       hsi
+       pal t # 6 ~ FAIRKOUK_SORLE
+     enur
+36%  42 => DA_DIKMU                         a constant
+51%  rune rumnous_nous ⟨x⟩                  the helper it calls
+       ish x > DA_DIKMU ::
+         pal x # 8 + 5
+       hsi
+       pal x + DA_DIKMU ~ 27
+     enur
+52%  50 => FAIRKOUK_SORLE                   another constant
+62%  ... ishno op = 22 :: pal meilkouk_zain!(x) ...      the dispatch (given in the task)
+75%  7 => DA_DIKMU                          a patch: the value that counts is 7, not 42
+78%  80 => FAIRKOUK_SORLE                   a patch: 80, not 50
+```
 
-This was fixed before any result was collected. Code: `xenolang/experiment.py`.
+Read from BM25's point of view, nothing in the task mentions `rumnous_nous`, `DA_DIKMU` or either patch. A retriever
+has to find the rule from the dispatch, then the helper from the rule, then the constants from both, and then it
+still has to find the later reassignments, which look like any other line of code. Missing any one of them gives a
+wrong number.
 
-**Tasks.** 40 MBPP test-split problems, drawn with seed 20261211 from those kept in both generated languages. The
-same 40 are used for Vesh and Gorth. They are held out of every corpus. Each prompt gives:
-- the task in English,
-- the function name,
-- one of its three tests, written in the language.
+## Conditions
 
-**Conditions.** One task per request. Reasoning effort is high, and `max_tokens` is 64,000.
+Every condition uses the same task text. The retrieval conditions get a budget of 284,000 characters (about 140K
+tokens), roughly a quarter of the codebase.
 
-| Condition | Context |
-|---|---|
-| `zero` | No code at all |
-| `rag` | BM25 over the corpus files, using the task text and the shown test as the query. Takes the best-ranked files up to the size of `full-S`. This is the short-context-with-retrieval baseline. |
-| `full-S` | A random 1/16 of the corpus (about 27K characters) |
-| `full-M` | A random 1/4 of the corpus |
-| `full-L` | The whole corpus (about 440K characters, about 200K tokens) |
-
-The random order is fixed, so `full-S` is contained in `full-M`, which is contained in `full-L`.
-
-**Scoring.** A task passes only if the reply's program meets all three conditions:
-1. It parses with the language's parser.
-2. It uses only the language's own names. Any Python builtin, method, named argument or module written directly
-   is rejected (`strict_violations`).
-3. It passes all three tests, including the two never shown, in an isolated interpreter with restricted builtins.
-
-**Claims.**
-- Long context helps this task if `full-L` passes more tasks than `rag`.
-- Breadth of context, as opposed to relevance, is measured by `full-S` against `rag`, which are the same size.
-
-We report the results whichever way they go.
-
-## Robustness additions
-
-These were added on 11 Dec, about 40 minutes into the first runs, when about 150 of the 400 generated-language
-results had come in. They were fixed before any comparison between conditions was looked at. The primary score and
-the primary comparison above are unchanged.
-
-- **Hidden tests** (`xenolang/hidden.py`, `data/hidden_tests.json`). There are 649 extra tests, 6–10 per task. They
-  are made by perturbing each task's own inputs:
-  - argument shapes are kept;
-  - an integer equal to another argument's length is kept;
-  - the expected outputs come from MBPP's reference solution.
-
-  Every reference solution, written in Vesh and in Gorth, passes all of its hidden tests. The *strict* score is the
-  three MBPP tests plus the hidden ones. It is reported next to the primary score. `python -m xenolang.rescore`
-  recomputes both scores from the saved code.
-- **Stronger retrieval baselines:**
-  - `rag-M`: BM25 with the budget of `full-M`.
-  - `oracle` (Vesh and Gorth only): BM25 queried with the task's reference solution and tests, at the size of
-    `full-S`. That is retrieval that has already seen the answer, an upper bound on what retrieval can do.
-- **Repeats.** Each condition is run more than once (`--sample`), and per-task pass rates are averaged over samples.
-- **Statistics** (`analysis/report.py`):
-  - Wilson 95% intervals.
-  - Paired comparisons on the same tasks: a two-sided permutation test on per-task differences (exact when small)
-    and a bootstrap 95% interval over tasks. Results are given per language and pooled across languages.
-- **Leakage.** MBPP contains sibling problems (for example "is the word length odd" and "is it even"). 15 of the
-  40 generated-language tasks have a sibling in the corpus: a solution or de-boilerplated description with a
-  difflib ratio of at least 0.9. The key comparisons are repeated without those 15 tasks.
-
-## The context ladder, extended (added 11 Dec, 22:45–23:10 WAT, during the first runs)
-
-The question is whether more of the codebase helps, so each language is also run at **half** the current maximum and
-at **twice** it, and at a top rung of **at least 2M tokens**. Every rung contains the rung below it.
-
-| Rung | Vesh / Gorth | Blood |
+| Condition | Context | Prompt tokens |
 |---|---|---|
-| `zero` | no code | no code |
-| `full-S` | 1/16 of MBPP | 1/16 of the capped repo sample |
-| `full-M` | 1/4 | 1/4 |
-| `full-H` | 1/2 | 1/2 |
-| `full-L` (the original maximum) | all of MBPP (about 200K tokens) | 2M characters of the repo (552K tokens) |
-| `full-2x` | `full-L` plus CRUXEval (799 functions, MIT) and HumanEval (164 problems, MIT), then APPS, up to twice the characters | `full-L` plus more of the repo, up to twice the characters (about 1.1M tokens) |
-| `full-max` | everything up to about 2.05M tokens: CRUXEval and HumanEval, then APPS (MIT) stdin/stdout programs | every `.blood` file in the repository, including the self-hosted compiler (2,015,270 tokens) |
+| `zero` | no code | 0.8K |
+| `rag` | BM25 over the files, query = the task, best files up to the budget | 142K |
+| `rag-iter` | a code-aware multi-hop retriever: it searches only on rare identifiers (found in at most 12 files), takes the 40 best new files, adds every rare identifier in them to the query, and repeats 4 times; then fills the budget by rank | 133K |
+| `oracle` | exactly the 60 files that hold this system's pieces, in codebase order: perfect retrieval | 18K |
+| `full-S`, `full-M`, `full-H` | the first 1/16, 1/4, 1/2 of the codebase | 36K, 138K, 277K |
+| `full` | the whole codebase | 571K |
 
-The added code goes through the same verification:
-- CRUXEval and HumanEval functions must pass their tests after the round trip.
-- APPS solutions must first pass their own tests in Python. The round-tripped program must then print exactly the
-  same output on every test input.
-- The vocabulary only grows: words for names that MBPP never uses are added, and no existing word changes. So
-  `full-L` and everything below it are byte-identical to before.
-
-A probe confirmed that Savant accepts the top rung: a single 2,015,270-token Blood request was answered correctly in
-60 s.
-
-**Running.** All jobs go through `python -m xenolang.queue`, which keeps a bounded number of requests in flight.
-Earlier runs hit HTTP 429 "Concurrent requests limit exceeded"; those records are kept, marked as API errors,
-excluded from scoring and re-run. Each (language, rung, sample) is run up to 3 times.
-
-**Data.** `data/apps_train.jsonl` (107 MB) is not committed. It is
-`https://huggingface.co/datasets/codeparrot/apps/resolve/main/train.jsonl`. The translated and verified result is
-in `corpora/<lang>/apps.jsonl`.
+The **ceiling** of a condition is the share of operations whose every piece is in its context
+(`analysis/legacy_coverage.py`). No model can do better than its ceiling without guessing random numbers.
 
 ## Results
 
-All numbers below are produced by `analysis/report.py` (`results/report.md`, `results/summary.json`) from the saved
-replies in `results/<lang>.jsonl`. Each cell is 40 tasks (30 for Blood) × 3 samples. Primary score = MBPP's three
-tests; strict = plus the hidden tests.
+All numbers come from `analysis/legacy_report.py` (`results/legacy_report.md`, `results/legacy_summary.json`). Each
+cell is 10 systems × 3 samples; the score of a system is its mean over samples, and confidence intervals are a
+bootstrap over systems.
 
-| Rung | Vesh | Gorth | Blood | prompt tokens (Vesh / Gorth / Blood) |
+| Condition | Ops correct | 95% CI | Ceiling | Level 0 / 1 / 2 / 3 / 4 | Prompt tokens |
+|---|---|---|---|---|---|
+| `zero` | 0% | 0–0% | 0% | 0 / 0 / 0 / 0 / 0% | 0.8K |
+| `rag` (BM25) | 20% | 16–25% | 20% | 68 / 3 / 30 / 1 / 0% | 142K |
+| `rag-iter` (multi-hop) | 38% | 33–43% | 37% | 98 / 46 / 28 / 14 / 2% | 133K |
+| `full-S` (1/16) | 2% | 0–3% | 2% | 8 / 0 / 0 / 0 / 0% | 36K |
+| `full-M` (1/4) | 4% | 2–7% | 4% | 14 / 3 / 3 / 0 / 0% | 138K |
+| `full-H` (1/2) | 11% | 7–15% | 20% | 55 / 15 / 18 / 5 / 0% | 277K |
+| **`full` (whole codebase)** | **68%** | **57–78%** | 100% | 90 / 77 / 82 / 65 / 51% | **571K** |
+| `oracle` (perfect retrieval) | 100% | 99–100% | 100% | 100 / 99 / 100 / 98 / 100% | 18K |
+
+**Paired tests** (by system; exact sign-flip test over the 10 systems; bootstrap CI of the mean difference):
+
+| Comparison | Difference | 95% CI | p | Systems better / worse |
 |---|---|---|---|---|
-| `zero` | 0% | 0% | 79% | 0.2K / 0.2K / 0.2K |
-| `rag` (BM25, size of 1/16) | 73% | 80% | 83% | 13K / 13K / 32K |
-| `oracle` (retrieval that saw the answer) | 72% | 82% | – | 13K / 14K / – |
-| `full-S` (1/16) | 69% | 74% | 88% | 13K / 13K / 33K |
-| `rag-M` (BM25, size of 1/4) | 81% | 79% | 86% | 51K / 53K / 132K |
-| `full-M` (1/4) | 76% | 72% | 83% | 51K / 53K / 138K |
-| `full-H` (1/2) | 72% | 72% | 79% | 100K / 105K / 279K |
-| `full-L` (1×, the original maximum) | 73% | 77% | 82% | 202K / 210K / 552K |
-| `full-2x` | 72% | 71% | 81% | 414K / 430K / 1.05M |
-| `full-max` | 67% | 55% | 80% | **2.21M / 2.08M / 2.02M** |
+| `full` vs `rag-iter` | +30 pts | +16 to +44 | 0.008 | 9 / 1 |
+| `full` vs `rag` | +48 | +35 to +59 | 0.002 | 10 / 0 |
+| `full` vs `full-H` | +57 | +44 to +69 | 0.002 | 10 / 0 |
+| `full` vs `oracle` | −32 | −43 to −21 | 0.002 | 0 / 10 |
+| `rag-iter` vs `rag` | +17 | +13 to +21 | 0.002 | 10 / 0 |
 
-Strict scores are 0–4 points lower and follow the same pattern (`results/report.md`). Wilson 95% intervals are about
-±8 points per cell.
+With 10 systems, p = 0.002 is the smallest value an exact two-sided sign-flip test can give.
 
-**Paired tests** (per-task pass rate over the 3 samples; two-sided permutation p; pooled over languages unless
-noted):
+**Reading the table.**
+- A retriever's ceiling is set before the model reads anything. With the same budget, BM25 found every piece for
+  20% of the operations and the multi-hop retriever for 37%; Savant then got those right and almost nothing else.
+  (A few operations score without every piece, when the missing piece does not change the output on the three test
+  inputs.) BM25 does well only on level-0 rules, where the rule's own file is enough; the multi-hop retriever
+  follows the chain one or two steps, but rarely all the way to a level-4 rule's seven files.
+- Prefixes of the codebase (`full-S`, `full-M`, `full-H`) show the same thing from the other side: their scores track
+  their ceilings, because the pieces are spread evenly through the code.
+- `full-H` falls short of its ceiling for a specific reason. In 12 of its 30 runs Savant wrote no answer at all: it
+  spent the whole 64K-token output budget reasoning, apparently searching for pieces that were not in its context.
+  With the whole codebase this happened in 2 of 30 runs. Those runs count as zero.
+- Most `full` runs land between 19 and 27 of 30 operations (median 23). Three runs score 0 (two cut off at the
+  output limit, and one that numbered the operation codes 31–60 instead of 1–30) and pull the mean down to 68%.
 
-| Comparison | Difference | 95% CI | p |
-|---|---|---|---|
-| `full-S` vs `zero` (Vesh + Gorth + Blood) | +54.5 pts | +46.1 to +62.4 | < 0.0001 |
-| `full-L` vs `rag` (pre-registered) | −1.5 | −6.4 to +3.6 | 0.63 |
-| `full-L` vs `rag-M` | −4.5 | −9.7 to +0.3 | 0.11 |
-| `full-L` vs `full-S` | +0.9 | −4.8 to +6.7 | 0.84 |
-| `full-2x` vs `full-L` | −3.0 | −8.5 to +2.4 | 0.33 |
-| `full-max` vs `full-L` | −10.9 | −16.4 to −5.8 | 0.0002 |
-| ... Gorth only | −21.7 | −31.7 to −11.7 | 0.0004 |
-| ... Vesh only | −6.7 | −15.8 to +1.7 | 0.21 |
-| ... Blood only | −2.2 | −8.9 to +4.4 | 0.75 |
+<a id="how-far-it-holds"></a>
+## How far it holds: the length sweep
 
-Removing the 15 tasks with a near-twin in the corpus does not change any conclusion (`full-L` vs `rag` pooled:
-−1.3 points, p = 0.79).
+![Recall against length](figures/legacy_length.png)
 
-**Why Gorth falls at the top rung** (`analysis/top_rung.py`, exploratory). The rungs up to `full-L` are MBPP
-functions; `full-2x` adds CRUXEval and HumanEval functions and a little APPS; `full-max` is about 91% APPS, which are
-stdin/stdout scripts. Only 13% of APPS programs in Gorth contain `⏎` (return a value), against 100% of the rest.
-Savant's Gorth answers contain `⏎` 98% of the time at `full-L`, 91% at `full-2x` and 77% at `full-max`, and syntax
-failures (mostly "a block leaves values on the stack": a value computed but never returned) go 10 → 19 → 36. The
-model is imitating the dominant style of its context. Vesh marks a return with a keyword that appears in every
-function, and its drop is small and not significant. So the top-rung result mixes two things this design cannot
-separate: the length of the context and what the extra code contains. There is no 2M-token MBPP to hold content
-fixed.
+The first version of this experiment used a 2.2M-token codebase (`XL_SCALE=2m`). There, the whole codebase did
+*worse* than the multi-hop retriever: 10 and 1 of 30 operations on the two pilot systems, against 19 and 20. Even
+asking for only 5 operations gave 0, 0 and 1 of 5. To find out why, the sweep keeps all 60 of a system's pieces in
+the prompt and only adds more of the surrounding codebase:
 
-**Rare words** (`analysis/rare_words.py`, exploratory). Some tasks need a vocabulary word (a translated builtin or
-method) that never appears in the 1/16 slice: 10 tasks in Vesh, 13 in Gorth. If the whole codebase helped anywhere,
-it should help there, since only a larger slice contains the word. It does not: Vesh 14/30 at `full-S` and 14/30
-at `full-L`, Gorth 23/39 and 27/39. The model mostly copes by guessing or by writing around the missing word.
+<!--SWEEP-->
+| Context | Prompt tokens | Systems | Ops correct | 95% CI |
+|---|---|---|---|---|
+| only the 60 pieces (`oracle`) | 22K | 2 | 100% | 100%–100% |
+| pieces + 1/16 of the codebase | 150K | 5 | 98% | 94%–100% |
+| pieces + 1/4 | 556K | 10 | 90% | 82%–96% |
+| pieces + 1/2 | 1.1M | 10 | 41% | 19%–62% |
+| the whole 2.2M-token codebase | 2.2M | 10 | 15% | 6%–24% |
+<!--/SWEEP-->
 
-**What this does and does not show.**
-- It shows that a model can pick up an unseen, deliberately misleading language from a few hundred example
-  programs with no documentation, and that Savant keeps doing so with up to 2.2M tokens of code in one request.
-- It does not show that the whole codebase is needed. For MBPP-sized tasks a 13K-token sample, or retrieval, is
-  enough. A task that needs facts spread across a whole codebase (the definition of a rarely used construct, a
-  convention visible only in aggregate) is the next experiment, [Legacy migration](LEGACY.md); MBPP-level tasks do
-  not need it.
-- Blood is not a clean unseen language for Savant: it already solves 79% of the tasks without context.
+Up to about half a million tokens, Savant finds and uses 60 scattered facts well (90% or more of operations right).
+Past a million it
+loses most of them. So the main grid uses a codebase of 571K tokens: large enough that no retriever with a
+quarter of it can collect the pieces, and inside the range where Savant's recall is reliable. The sweep was run
+with one sample per system; the main grid's whole-codebase point (571K tokens, 3 samples, 68%) sits below the
+sweep's 556K point (90%), so the sweep is likely somewhat optimistic. Of the 10 runs at 1.1M tokens, 4 scored zero
+(3 wrote no answer, 1 a syntax error); at 2.2M, 5 of 10 scored at most 1 operation.
+
+## What this does and does not show
+
+- It shows a task where a long context is necessary, not merely convenient: the answer depends on many small facts
+  with no shared vocabulary, placed anywhere in the codebase and sometimes overridden later. Two retrievers with a
+  140K-token budget are capped at 20% and 37% before the model reads a word; one request with the whole 571K-token
+  codebase gets 68%.
+- It shows that Savant does this in a language it has never seen, with lying operators and no documentation.
+- It does not show that this holds at 2M tokens. On this task, recall falls off sharply past about 550K tokens.
+- The systems are synthetic. Real legacy code has more structure (names that mean something, call graphs a tool
+  could follow), which helps retrieval. The design removes those on purpose, to measure the case retrieval
+  cannot rescue.
+- The retrievers are two reasonable designs, not the best possible. A retriever with a larger budget, or an agent
+  that searches over many turns, could do better; the comparison here is one request against one request.
 
 ## Layout
 
 | Path | What it holds |
 |---|---|
-| `xenolang/core.py` | The Python subset, alien vocabularies, subscript type tracing, the sandbox and the strict-name check |
-| `xenolang/vesh.py`, `xenolang/gorth.py` | Each language: printer, lexer, parser and runtime |
-| `xenolang/corpus.py` | Builds and round-trip-verifies each corpus into `corpora/<lang>/` |
-| `xenolang/experiment.py`, `xenolang/blood.py` | The experiment: Vesh and Gorth, and Blood |
-| `xenolang/hidden.py`, `xenolang/rescore.py` | Hidden tests, and rescoring from saved code |
-| `xenolang/queue.py` | Runs every (language, rung, sample) with bounded concurrency |
-| `analysis/report.py` | Every table and statistic (`results/report.md`, `results/summary.json`) |
-| `analysis/figures.py` | The figures in `figures/` |
-| `analysis/rare_words.py`, `analysis/top_rung.py` | The two exploratory analyses |
-| `blog/thread.md` | Draft announcement thread |
-| `LEGACY.md`, `xenolang/legacy.py`, `analysis/legacy_*.py` | The second experiment (see [LEGACY.md](LEGACY.md#layout)) |
+| `xenolang/vesh.py`, `xenolang/core.py`, `xenolang/corpus.py` | The Vesh language (printer, parser, runtime), the sandbox and strict-name check, and the round-trip-verified corpus the codebase is built from |
 | `xenolang/api.py` | The SubQ API client (standard library only) |
-| `results/<lang>.jsonl` | Every request's record and reply |
+| `xenolang/legacy.py` | Generates the systems, places them in the codebase, verifies the round trip, builds every condition's context, runs and scores |
+| `corpora/vesh/legacy_500k/`, `corpora/vesh/legacy_2m/` | The two builds: `files.json` (the codebase), `systems.json` (pieces, placements, tests), `report.json` |
+| `analysis/legacy_coverage.py` | The ceiling of each condition |
+| `analysis/legacy_report.py` | Every table, test and figure (`results/legacy_report.md`, `results/legacy_summary.json`) |
+| `results/legacy_500k.jsonl`, `results/legacy_2m.jsonl` | Every request's record and reply |
+
+Reproduce: `python -m xenolang.legacy build`, then `python -m xenolang.legacy run --cond <condition> --samples 3`
+for each condition, then `python analysis/legacy_coverage.py` and `python analysis/legacy_report.py`. Set
+`XL_SCALE=2m` for the 2.2M-token build. The earlier experiment's code and results are described in
+[docs/xenolang.md](docs/xenolang.md). The API key is read from `.env` as `SAVANT_API_KEY`.
