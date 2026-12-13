@@ -164,7 +164,7 @@ first two programs, against 19 and 20 for the smarter search. Even asking for on
 To see where it breaks, I kept all 60 pieces in the prompt and only added more of the surrounding code:
 
 <!--SWEEP-->
-| Context | Prompt tokens | Systems | Ops correct | 95% CI |
+| What Savant sees | Prompt tokens | Programs | Operations right | 95% range |
 |---|---|---|---|---|
 | only the 60 pieces (`oracle`) | 22K | 2 | 100% | 100%–100% |
 | pieces + 1/16 of the codebase | 150K | 5 | 98% | 94%–100% |
